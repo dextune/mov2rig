@@ -39,3 +39,14 @@ edits.json
 # Local settings
 .env
 .DS_Store
+
+# Private capture and review files
+anchors.*.json
+tracking.json
+checks.json
+qa.json
+gaps.json
+take.json
+sheet.jpg
+*.onnx
+*.npy

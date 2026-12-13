@@ -1,6 +1,11 @@
 """Build a standalone motion viewer from embedded animated GLBs and optional media."""
 
-import argparse, base64, json, os, subprocess as sp, struct
+import argparse
+import base64
+import json
+import os
+import subprocess as sp
+import struct
 from pathlib import Path
 from fractions import Fraction
 from source import load, probe
@@ -47,9 +52,27 @@ def main(args):
             raise ValueError("Pack external resources first")
         robo = meta.get("asset", {}).get("generator") == "MOV2RIG"
         index = "ABCD".index(p.stem) if p.stem in list("ABCD") else i
-        actors.append(dict(name=p.stem, b64=encoded(raw), robot=robo, index=index))
+        unit = None
+        if args.formation and not robo:
+            scales = [
+                n["extras"]["mov2rigMeters"]
+                for n in meta.get("nodes", [])
+                if "mov2rigMeters" in n.get("extras", {})
+            ]
+            if len(scales) != 1:
+                raise ValueError(
+                    "Bake this actor with a formation motion before combining it"
+                )
+            unit = float(scales[0])
+        actors.append(
+            dict(name=p.stem, b64=encoded(raw), robot=robo, index=index, meters=unit)
+        )
     data = dict(
-        actors=actors, rate=float(Fraction(m["rate"])), n=m["frames"], hash=m["sha256"]
+        actors=actors,
+        formation=args.formation,
+        rate=float(Fraction(m["rate"])),
+        n=m["frames"],
+        hash=m["sha256"],
     )
     if args.compare:
         video = j / ("source.mp4" if args.compare == "source" else "overlay.mp4")
@@ -97,6 +120,7 @@ if __name__ == "__main__":
     p.add_argument("job", type=Path)
     p.add_argument("actors", type=Path, nargs="+")
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--formation", action="store_true")
     p.add_argument("--web", type=Path, required=True)
     group = p.add_mutually_exclusive_group()
     group.add_argument("--compare", choices=["source", "overlay"])

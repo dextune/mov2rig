@@ -1,5 +1,7 @@
 # Rendering and delivery
 
+When using the individual commands after a shared stage solve, add `--formation` to `viewer.py` so it preserves world placement. The native renderer reads the layout from the motion archives. The [single-command workflow](automation.md) carries the flag through all stages.
+
 ## Choose an output path
 
 | Request | Run in order |

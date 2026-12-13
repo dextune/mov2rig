@@ -7,6 +7,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, percentile_filter
 from scipy.spatial.transform import Rotation
 from source import load, digest
+import stage
 
 X, Y, Z = np.eye(3)
 
@@ -56,7 +57,7 @@ def parallel(direction, guide):
     return axes(np.array(rows), direction)
 
 
-def solve(p, box, rate, travel):
+def solve(p, box, rate, travel, spatial=False):
     n = len(p)
 
     def sm(x, s):
@@ -70,6 +71,8 @@ def solve(p, box, rate, travel):
         (px - pelvis[:, None, :]) * np.array([1.0, -1.0]) * col(col(1.65 / h))
     )
     data[:, :, 2] = p[:, :, 2] - p[:, 23:25, 2].mean(1)[:, None]
+    heading = stage.heading(p, h, rate) if spatial else np.zeros(n)
+    flight = stage.airborne(p, h, rate) if spatial else np.zeros(n)
     # Estimate support and planted spans in screen coordinates before re-centering.
     ankle = px[:, 27:29]
     floor = sm(
@@ -84,9 +87,15 @@ def solve(p, box, rate, travel):
     lift = sm(
         np.clip((floor[:, None] - ankle[:, :, 1]) * col(1.52 / h) - 0.016, 0, 0.39), 0.8
     )
+    # Remove common lift before solving the legs, then raise the whole chain.
+    lift = np.maximum(0, lift - flight[:, None])
     pitch = 0.85 * np.clip(lift / 0.27, 0, 1) ** 0.82
     ax = ankle[:, :, 0].copy()
-    planted = (lift < 0.018) & (np.abs(np.gradient(ax, axis=0)) * rate / col(h) < 0.24)
+    planted = (
+        (flight[:, None] < 0.01)
+        & (lift < 0.018)
+        & (np.abs(np.gradient(ax, axis=0)) * rate / col(h) < 0.24)
+    )
     for k in range(2):
         edges = np.diff(np.r_[0, planted[:, k].astype("i"), 0])
         for start, end in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
@@ -110,13 +119,30 @@ def solve(p, box, rate, travel):
         * np.clip((0.28 - abs(fz[:, 1] - fz[:, 0])) / 0.19, 0, 1)
         * np.clip((0.19 - np.max(lift, 1)) / 0.12, 0, 1)
     )
-    fx += sm(gap, 1.6)[:, None] * [0.5, -0.5]
+    if spatial:
+        separation = np.stack((fx[:, 0] - fx[:, 1], fz[:, 0] - fz[:, 1]), axis=1)
+        lateral = np.c_[np.cos(heading), -np.sin(heading)]
+        delta = np.maximum(0, 0.171 - norm(separation))
+        direction = unit(separation + 0.055 * lateral)
+        push = sm(delta[:, None] * direction, 1.2)
+        fx += push[:, 0, None] * [0.5, -0.5]
+        fz += push[:, 1, None] * [0.5, -0.5]
+    else:
+        fx += sm(gap, 1.6)[:, None] * [0.5, -0.5]
     fy = 0.105 * np.cos(pitch) + 0.193 * np.sin(pitch) + lift * 0.65
     feet = np.stack((fx, fy, fz), -1)
 
     def torso(i):
         v = sm(data[:, i] - data[:, i + 1], 1.0)
         yaw = np.clip(np.arctan2(-v[:, 2], np.maximum(0.05, v[:, 0])), -1.35, 1.35)
+        if spatial:
+            difference = np.arctan2(-v[:, 2], v[:, 0]) - heading
+            yaw = heading + sm(
+                np.clip(
+                    np.arctan2(np.sin(difference), np.cos(difference)), -0.52, 0.52
+                ),
+                1.4,
+            )
         roll = np.clip(
             np.arctan2(v[:, 1], np.maximum(0.10, norm(v[:, [0, 2]]))), -0.4, 0.4
         )
@@ -127,6 +153,7 @@ def solve(p, box, rate, travel):
     hipR = around(Y, 0.72 * yp + 0.28 * ys) @ around(Z, rp * 0.78)
     off = hipR[:, None, :, 0] * np.array([0.089, -0.089])[None, :, None]
     ry = 0.105 + (floor - pelvis[:, 1]) * 1.47 / h
+    ry -= flight
     ry = sm(ry + 0.775 - np.percentile(ry, 58), 1.0)
     lateral = (rx[:, None] + off[:, :, 0] - fx) ** 2 + (off[:, :, 2] - fz) ** 2
     cap = (fy + np.sqrt(np.maximum(0.701**2 - lateral, 0.01)) - off[:, :, 1]).min(1)
@@ -150,6 +177,10 @@ def solve(p, box, rate, travel):
         0.53,
     )
     nod = np.clip((data[:, 7:9, 1].mean(1) - data[:, 0, 1]) * 3.7, -0.25, 0.3)
+    if spatial:
+        face = data[:, 0] - data[:, 7:9].mean(1)
+        relative = face[:, 0] * np.cos(heading) - face[:, 2] * np.sin(heading)
+        yaw = ys + sm(np.clip(relative * 6.5, -0.92, 0.92), 1.3)
     headR = around(Y, yaw) @ around(Z, sm(roll, 1.0)) @ around(X, nod)
     head = (
         chest
@@ -178,9 +209,9 @@ def solve(p, box, rate, travel):
         leg = unit(b - a)
         length = np.clip(norm(b - a), 0.035, 0.701)
         b = a + leg * col(length)
-        l = (0.36**2 - 0.343**2 + length**2) / (2 * length)
-        mid = a + leg * col(l)
-        radius = np.sqrt(np.maximum(0.36**2 - l * l, 0))
+        along = (0.36**2 - 0.343**2 + length**2) / (2 * length)
+        mid = a + leg * col(along)
+        radius = np.sqrt(np.maximum(0.36**2 - along * along, 0))
         toe = data[:, 31 + k] - data[:, 27 + k]
         footyaw = np.clip(
             sm(
@@ -202,6 +233,22 @@ def solve(p, box, rate, travel):
         pole = around(Y, sm(0.5 * guess + 0.35 * footyaw + 0.15 * yp + 0.07 * s, 1.1))[
             :, :, 2
         ]
+        if spatial:
+            # Express the knee and foot poles relative to the unwrapped body axis.
+            lateral = around(Y, yp)[:, :, 0]
+            bend = dot(data[:, 25 + k] + root - mid, lateral) / (radius + 0.027)
+            toeAngle = np.arcsin(np.clip(dot(toe, lateral) / 0.145, -0.86, 0.86))
+            footyaw = yp + sm(0.57 * toeAngle + 0.11 * s, 1.35)
+            pole = around(
+                Y,
+                yp
+                + sm(
+                    0.49 * np.arcsin(np.clip(bend, -0.94, 0.94))
+                    + 0.21 * toeAngle
+                    + 0.06 * s,
+                    1.1,
+                ),
+            )[:, :, 2]
         pole = unit(pole - leg * col(dot(pole, leg)))
         knee = mid + pole * col(radius)
         side = np.cross(-leg, pole)
@@ -214,7 +261,14 @@ def solve(p, box, rate, travel):
         lower = sm(unit(data[:, 15 + k] - data[:, 13 + k]), 0.72)
         aim = shoulder + 0.25 * upper + 0.223 * lower
         near = np.clip((0.35 - norm((aim - head)[:, :2])) / 0.14, 0, 1)
-        aim[:, 2] += near * np.clip(head[:, 2] + 0.25 - aim[:, 2], 0, 0.37)
+        if spatial:
+            forward = body[:, :, 2]
+            near = np.clip((0.355 - norm(aim - head)) / 0.12, 0, 1)
+            aim += forward * col(
+                near * np.clip(0.245 - dot(aim - head, forward), 0, 0.37)
+            )
+        else:
+            aim[:, 2] += near * np.clip(head[:, 2] + 0.25 - aim[:, 2], 0, 0.37)
         arm = unit(aim - shoulder)
         reach = np.clip(norm(aim - shoulder), 0.105, 0.471)
         w = shoulder + arm * col(reach)
@@ -259,6 +313,9 @@ def solve(p, box, rate, travel):
                 @ around(Z, angle)
                 @ around(X, (0.44 if f == 4 else 0.065) + 0.84 * curl),
             )
+    if spatial:
+        for bone in out.values():
+            bone[:, 1] += flight
     return out
 
 
@@ -266,25 +323,36 @@ if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("job", type=Path)
     parser.add_argument("--travel", action="store_true")
+    parser.add_argument(
+        "--formation",
+        action="store_true",
+        help="Place all performers on one stage and solve turns and jumps.",
+    )
     args = parser.parse_args()
     job = args.job
     m = load(job)
     with np.load(job / "pose.npz") as data:
         if str(data["source"]) != m["sha256"]:
             raise ValueError("Different source")
+        if args.formation:
+            paths = stage.paths(data["pose"], data["boxes"], float(Fraction(m["rate"])))
         for j, name in enumerate(data["ids"]):
             keys = solve(
                 data["pose"][:, j],
                 data["boxes"][:, j],
                 float(Fraction(m["rate"])),
                 args.travel,
+                args.formation,
             )
+            if args.formation:
+                stage.place(keys, paths[:, j])
             if any(not np.isfinite(k).all() for k in keys.values()):
                 raise ValueError("Invalid target pose")
             np.savez_compressed(
                 job / f"{name}.npz",
                 source=m["sha256"],
                 rate=m["rate"],
+                formation=args.formation,
                 pose_hash=digest(job / "pose.npz"),
                 **keys,
             )

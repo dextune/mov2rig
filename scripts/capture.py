@@ -1,9 +1,13 @@
 """Extract MediaPipe Full landmarks at keyed crops. Coordinates are in the upright source pixels."""
 
 from pathlib import Path
-import json, argparse, re, zipfile
+import json
+import argparse
+import re
+import zipfile
 from fractions import Fraction
-import cv2, numpy as np
+import cv2
+import numpy as np
 from scipy.ndimage import gaussian_filter1d as smooth
 from source import load
 
@@ -16,7 +20,9 @@ def crops(path, m):
     ):
         raise ValueError("Use unique short ASCII track names starting with a letter.")
     keys = {k.lower() for k in anchors}
-    if keys & {"source", "take", "pose", "overlay", "raw"} or len(keys) != len(anchors):
+    if keys & {"source", "take", "pose", "overlay", "raw", "candidate", "retry"} or len(
+        keys
+    ) != len(anchors):
         raise ValueError("Reserved or repeated track names. Use A, B, C, D.")
     boxes = []
     for k, rows in anchors.items():
@@ -49,7 +55,7 @@ def model(path):
             data = z.read("mediapipe/modules/pose_landmark/pose_landmark_full.tflite")
     else:
         data = Path(path).read_bytes()
-    it = Interpreter(model_content=data, num_threads=2)
+    it = Interpreter(model_content=data, num_threads=1)
     it.allocate_tensors()
     inp = it.get_input_details()[0]
     if list(inp["shape"]) != [1, 256, 256, 3] or inp["dtype"] != np.float32:
@@ -133,6 +139,8 @@ def run(args):
         cap = cv2.VideoCapture(str(job / "source.mp4"))
         raw = np.empty((n, len(ids), 33, 4), np.float32)
         for i in range(n):
+            if i % 50 == 0:
+                print(f"Landmarks {i} / {n}", flush=True)
             ok, im = cap.read()
             if not ok:
                 raise RuntimeError(f"Decode failed at {i}")

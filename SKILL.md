@@ -14,6 +14,19 @@ Preserve the timing and the visible motion of each performer. Keep a separate tr
 3. Inspect a supplied model before choosing a rig. If the user describes a custom character, build it to that brief. Use the procedural robots when the design is open. Default to MP4 for playback and HTML for interactive inspection. Reuse the same solved motion when both are requested.
 4. Set `S` to the absolute directory containing this file and `INPUT` to the absolute source path. Run commands from a fresh job directory outside the skill. The examples use `take` for the processing directory. Preserve the input files and work on copies. Process media locally unless the user authorizes an external service.
 
+## Run and compare
+
+Use [Tracking, spatial motion and quality control](references/automation.md) for a continuous shot. Run the complete pipeline or use the stages below to correct an individual problem. After setup, a typical comparison uses one command.
+
+```bash
+python "$S/scripts/run.py" "$INPUT" take --model "$POSE_MODEL" --formation --retry --format both --web web
+```
+
+- Keep the first clear left-to-right IDs through every crossing. Read `tracking.json` and `qa.json`, then inspect the actual overlap and contact frames. For cuts or changing casts, split the footage first.
+- Use `--actor A=hero.glb` to bind a supplied character to a track. Omit `--formation` for fixed lanes. Use `--format qa` for analysis and `--strict` to stop on unresolved warnings.
+- When prior reviewed work exists, use a separate job and supply `--baseline approved --checks checks.json --strict`. Keep validation points independent. Reject inferior proposals, keep the previous track and state which result won. An internal consistency check alone cannot establish parity with an agent.
+- Inspect every draft. Fix the cause of a review flag before treating the output as finished. Preserve accepted work, suppress private footage from public examples, and never publish job files by default.
+
 ## 1. Extract and check each track
 
 Read [Capture and correction](references/capture.md) for setup, pose model selection and the anchor format. Compare the original and normalized timelines. Check rotation, camera movement, shot boundaries and full-body visibility.
@@ -38,7 +51,7 @@ python "$S/scripts/solve.py" take
 python "$S/scripts/build.py" take
 ```
 
-- The default solver favors frontal, full-body motion in separate lanes. For horizontal travel, compensate for camera movement and evaluate `--travel`. Use extra orientation and contact keys for full turns, long occlusions and jumps.
+- The default solver favors frontal, full-body motion in separate lanes. For horizontal travel, compensate for camera movement and evaluate `--travel`. Use `--formation` for shared stage positions, unwrapped turns and short jumps. Inspect long occlusions manually.
 - The built-in robot has 29 rigid parts. For a deforming character, use the Blender workflow. Inspect a supplied rig with `retarget.py` and `--inspect`. For a bare mesh, fit a joint guide before binding. Resolve unsupported rig constraints or report the exact limitation. Keep the user's chosen model unless they approve a substitution.
 - Check the hands, elbows, knees, toes and intersections with the head from the front and from an oblique or side view. Treat hidden depth, finger curl, gaze and ambiguous contacts as estimates.
 

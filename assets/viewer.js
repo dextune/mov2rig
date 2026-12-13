@@ -39,7 +39,7 @@ async function main(){
   for(let f=0;f<n;f+=Math.max(1,Math.floor(n/16))){evaluate(f/rate);bb.expandByObject(root,true)}
   evaluate((n-1)/rate);bb.expandByObject(root,true);evaluate(0);
   const size=bb.getSize(new T.Vector3()),c=bb.getCenter(new T.Vector3());
-  let unit=asset.robot?1:1.73/size.y;
+  let unit=asset.robot?1:(asset.meters??(1.73/size.y));
   if(!isFinite(unit)||unit<=0)throw new Error('Empty character mesh');
   paths.push({root,evaluate,bb,unit,c,size});
  }
@@ -47,11 +47,12 @@ async function main(){
  for (const [i,p] of paths.entries()){
   const g=new T.Group(),x=(i-(paths.length-1)/2)*step;
   g.scale.setScalar(p.unit);
-  g.position.set(x-p.c.x*p.unit,-p.bb.min.y*p.unit,-p.c.z*p.unit);
+  if(data.formation)g.position.set(0,actors[i].robot?0:-p.bb.min.y*p.unit,0);
+  else g.position.set(x-p.c.x*p.unit,-p.bb.min.y*p.unit,-p.c.z*p.unit);
   g.add(p.root);space.add(g);actors3.push(g);
   bounds.union(p.bb.clone().applyMatrix4(new T.Matrix4().makeScale(p.unit,p.unit,p.unit)).translate(g.position));
   const ring=new T.Mesh(new T.RingGeometry(.675,.686,80),new T.MeshBasicMaterial({color:[0x26babb,0xffad13,0xef5697,0x8b73f3,0x578cf2,0x94cc4c][actors[i].index%6],side:T.DoubleSide,transparent:true,opacity:.53}));
-  ring.rotation.x=-Math.PI/2;ring.position.set(x,-.006,0);space.add(ring);
+  ring.rotation.x=-Math.PI/2;ring.position.set(x,-.006,0);if(!data.formation)space.add(ring);
  }
  let media;
  if(data.media&&!still){
@@ -62,7 +63,9 @@ async function main(){
   get('media').appendChild(media);get('media').hidden=!compare;
  }
  const ext=bounds.getSize(new T.Vector3());
- const span=Math.max(ext.y*1.12,1.99),wide=Math.max(ext.x+.25,step*paths.length);
+ const focus=bounds.getCenter(new T.Vector3());
+ const span=Math.max(ext.y*1.12+(data.formation?.12*ext.z:0),1.99);
+ const wide=data.formation?ext.x+.48:Math.max(ext.x+.25,step*paths.length);
  function draw(){renderer.render(space,cam)}
  function fit(w,h){
   let sy=Math.max(span,wide*h/w);
@@ -70,8 +73,8 @@ async function main(){
   cam.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
  }
  function home(){
-  const y=ext.y*.49;
-  cam.position.set(0,y+1.12,13);cam.zoom=1;cam.updateProjectionMatrix();orbit.target.set(0,y,0);orbit.update();draw()
+  const center=data.formation?focus:new T.Vector3(0,ext.y*.49,0);
+  cam.position.copy(center).add(new T.Vector3(0,1.12,13));cam.zoom=1;cam.updateProjectionMatrix();orbit.target.copy(center);orbit.update();draw()
  }
  home();
  orbit.maxPolarAngle=Math.PI*.496;orbit.minZoom=.28;orbit.maxZoom=5;orbit.addEventListener('change',draw);
@@ -112,6 +115,6 @@ async function main(){
  status.textContent='Drag to orbit  ·  Scroll to zoom  ·  Seek by frame';
  if(still)fit(640,480);
  show(0);
- window.mov2rig={fit,show,n,rate,hash:data.hash,labels:actors.map(a=>a.name),jpeg:f=>{show(f);return screen.toDataURL('image/jpeg',.97).split(',')[1]}};
+ window.mov2rig={fit,show,n,rate,formation:data.formation,hash:data.hash,labels:actors.map(a=>a.name),jpeg:f=>{show(f);return screen.toDataURL('image/jpeg',.97).split(',')[1]}};
 }
 main().catch(err);

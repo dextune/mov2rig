@@ -33,6 +33,15 @@ python "$S/scripts/source.py" "$INPUT" take
 - Preserve the original audio offset, then pad or trim the tail to the frame count. Check beats near the start, middle and end. Keep silent footage silent.
 - Mark cuts, fades, entrances, exits and split screens. Track shots separately and rejoin them in timeline order. Leave a missing performer's motion unresolved until the person is visible again. If the only input is a composite, measure the source rectangle and use FFmpeg's `crop=w:h:x:y` on an analysis copy. Report any occluded pixels that cannot be recovered.
 
+## Generate a first track automatically
+
+For a continuous shot with one to four people, run the following commands after preparing the source. Check the detections and gaps before rendering. Use [the full run](automation.md) to retry suspect joints and compare against previous work.
+
+```bash
+python "$S/scripts/detect.py" take --model "$POSE_MODEL"
+python "$S/scripts/capture.py" take take/anchors.auto.json --model "$POSE_MODEL"
+```
+
 ## Keep the same ID through a crossing
 
 Use `sheet.jpg` to locate important frames. Within each tile, exclude the 26-pixel caption at the bottom. Multiply the tile-local x and y coordinates by `width/tile_px[0]` and `height/tile_px[1]` respectively. Inspect full-size frames to refine the anchors. Replace the sample indices with valid frames for the current job.

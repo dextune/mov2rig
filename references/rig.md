@@ -1,5 +1,7 @@
 # Rigging and retargeting
 
+For coordinated travel, run `solve.py take --formation`. It places each performer in a shared coordinate system, estimates front and back turns from signed body axes and lifts both feet for brief airborne intervals. Use [the complete workflow](automation.md) to add measured physical corrections and rollback. Check frame order at crossings from the front and side.
+
 ## Solve the motion
 
 Run `python "$S/scripts/solve.py" take`. The solver favors full-body footage with the performer facing the camera. Each track gets a file such as `take/A.npz`. Each part contains one row per frame with absolute position `xyz` in meters and a unit quaternion `xyzw`. Positive X points right, positive Y points up and positive Z points toward the camera. `source`, `pose_hash` and `rate` are metadata. Convert positions to Blender as `(x, -z, y)` and pass quaternions to Blender in `(w, x, y, z)` order after converting the rotation basis.

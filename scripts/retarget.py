@@ -1,9 +1,12 @@
 """Blender background adapter for a simple, weighted humanoid. Inspect before baking."""
 
-import argparse, json, sys
+import argparse
+import json
+import sys
 from fractions import Fraction
 from pathlib import Path
-import bpy, numpy as np
+import bpy
+import numpy as np
 from mathutils import Quaternion, Vector, Matrix
 from math import pi
 
@@ -217,8 +220,18 @@ def bake(scene, rig, names, motion):
             base[label] = Quaternion()
     origin = Vector(motion["pelvis"][0, :3])
     root = rig.pose.bones[names["pelvis"]]
-    leg = sum(rig.data.bones[names[l]].length for l in ("thigh1", "shin1"))
+    leg = sum(rig.data.bones[names[role]].length for role in ("thigh1", "shin1"))
     scale = leg / 0.703
+    if "formation" in motion and bool(motion["formation"]):
+        # Bake the shared horizontal origin into the GLB. The viewer converts
+        # the armature's authored units back to stage metres.
+        local_ground = axes.inverted() @ (world @ root.bone.head_local)
+        units = scale * world.to_scale().x
+        if units <= 0:
+            fail("The mapped legs must have positive length")
+        origin.x = local_ground.x / units
+        origin.z = local_ground.z / units
+        rig["mov2rigMeters"] = 1.0 / units
     last = {}
     for i in range(n):
         scene.frame_set(i)
@@ -289,6 +302,7 @@ def main():
         export_yup=True,
         export_animation_mode="SCENE",
         export_skins=True,
+        export_extras=True,
     )
     ok = bpy.ops.export_scene.gltf(**kw)
     if "FINISHED" not in ok or not args.out.exists():

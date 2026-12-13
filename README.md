@@ -22,6 +22,23 @@ Attach a source video. Add a character model if you have one, or describe the ch
 
 > Transfer only the performer who starts on the far left to my GLB character. Make an offline HTML viewer with the source footage, frame seeking and camera controls.
 
+## Run a full take
+
+After [capture setup](references/capture.md) and [renderer setup](references/export.md), point `POSE_MODEL` at the local MediaPipe 0.10.21 wheel. Run this from a working directory outside the repository. Set `S` to the absolute repository path.
+
+```bash
+python "$S/scripts/run.py" dance.mp4 take --model "$POSE_MODEL" \
+  --formation --retry --reference overlay --format both --web web
+```
+
+The command detects up to four performers, tracks each ID across the shot, estimates a shared stage, rechecks uncertain joints and renders both formats. An assigned model such as `--actor A=hero.glb` uses Blender. Unassigned performers receive color-matched robots.
+
+- Use `--format qa` for tracking and numerical checks only.
+- Use `--baseline approved --checks checks.json --strict` to compare with a reviewed job. Weaker proposals yield to the approved motion. An unresolved warning stops a strict export.
+- Open `take/qa.json` for frame ranges and per-track decisions. Outputs marked `review` require inspection.
+
+Read the [automation guide](references/automation.md) for stage coordinates, correction rules, validation points, replay and limitations. See [validation results](docs/validation.md) for a four-person recording where the gate rejected all four automatic pose tracks.
+
 ## Follow one performer
 
 ![The dancer in teal is now second from the left, with four motion tracks below and the mint robot for track A on the right](docs/screenshots/track-a.jpg)
@@ -34,8 +51,9 @@ The demo uses a custom timeline and track panels. The included renderers can sho
 
 | Stage | What the agent does | Guide |
 | --- | --- | --- |
-| Capture | Mark each performer in selected frames, estimate 33 landmarks, and compare uncertain intervals with the footage. | [Capture and correction](references/capture.md) |
-| Retarget | Solve joint rotations, check foot contact, and animate procedural robots or a supplied character. | [Rigging and retargeting](references/rig.md) |
+| Capture | Detect each performer or use manual anchors, estimate 33 landmarks and revisit uncertain intervals. | [Capture and correction](references/capture.md) |
+| Retarget | Solve full-body motion in separate lanes or on a shared stage and animate robots or supplied models. | [Rigging and retargeting](references/rig.md) |
+| Quality | Compare poses and measured motion, reject regressions and retain the reviewed track when needed. | [Quality control](references/automation.md) |
 | Export | Build animated GLBs, package the offline viewer, or render an MP4 and verify the timing. | [Rendering and delivery](references/export.md) |
 
 The built-in renderer handles one to four robots. The Blender adapter can inspect GLB, glTF, FBX, BLEND and OBJ files. A rigged humanoid needs compatible bones and skin weights. For an unrigged mesh, the agent fits a [joint guide](assets/guide.example.json) before binding the character.

@@ -1,0 +1,258 @@
+"""Prepare, track, solve, validate and render a take with a single command."""
+
+import argparse
+import json
+import os
+import zipfile
+from fractions import Fraction
+from pathlib import Path
+import subprocess as sp
+import sys
+import numpy as np
+import capture
+import detect
+import quality
+import source
+
+HERE = Path(__file__).resolve().parent
+
+
+def step(script, *args):
+    sp.run([sys.executable, str(HERE / (script + ".py")), *map(str, args)], check=True)
+
+
+def options():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("video", type=Path)
+    p.add_argument("job", type=Path, help="A new job directory outside the repository")
+    p.add_argument(
+        "--model",
+        type=Path,
+        default=os.getenv("MOV2RIG_MODEL"),
+        help="MediaPipe wheel or Full .tflite",
+    )
+    p.add_argument(
+        "--detector", type=Path, help="Optional separate pose_detection.tflite"
+    )
+    p.add_argument("--anchors", type=Path)
+    p.add_argument("--count", type=int, choices=range(1, 5))
+    p.add_argument("--fps")
+    p.add_argument("--mirror", action="store_true")
+    p.add_argument("--edits", type=Path)
+    p.add_argument(
+        "--retry",
+        action="store_true",
+        help="Revisit low-confidence joints with the supplied landmark model",
+    )
+    p.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reuse validated detections and raw landmarks",
+    )
+    p.add_argument(
+        "--formation", action="store_true", help="Reconstruct shared stage coordinates"
+    )
+    p.add_argument(
+        "--baseline",
+        type=Path,
+        help="Reviewed job with aligned pose.npz and rig archives",
+    )
+    p.add_argument(
+        "--checks", type=Path, help="Independent labelled landmarks for comparison"
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Stop before export if review flags remain",
+    )
+    p.add_argument("--format", choices=("mp4", "html", "both", "qa"), default="mp4")
+    p.add_argument("--actor", action="append", default=[], metavar="ID=MODEL")
+    p.add_argument("--map", action="append", default=[], metavar="ID=JSON")
+    p.add_argument("--bind", action="append", default=[], metavar="ID=JSON")
+    p.add_argument("--rig", action="append", default=[], metavar="ID=NAME")
+    p.add_argument("--only", nargs="+")
+    p.add_argument("--reference", choices=("source", "overlay"), default="overlay")
+    p.add_argument("--layout", choices=("below", "right", "solo"), default="below")
+    p.add_argument("--width", type=int, default=1440)
+    p.add_argument("--ss", type=int, choices=(1, 2, 3), default=2)
+    p.add_argument("--web", type=Path, default=Path("web"))
+    p.add_argument("--chromium")
+    p.add_argument("--blender", default="blender")
+    p.add_argument(
+        "--out", type=Path, help="Fresh export directory, default JOB/output"
+    )
+    return p.parse_args()
+
+
+def assign(values, names):
+    result = {}
+    for value in values:
+        who, sep, item = value.partition("=")
+        if not sep or not item or who not in names or who in result:
+            raise ValueError("Specify each selected performer once using ID=value")
+        result[who] = item
+    return result
+
+
+def process(args):
+    j = args.job
+    if args.format != "qa" and (args.out or j / "output").exists():
+        raise FileExistsError("Choose a fresh --out directory for this export")
+    if args.baseline and args.baseline.resolve() == j.resolve():
+        raise ValueError("Use separate working and approved directories")
+    if args.width < 192 or args.width % 2:
+        raise ValueError("Width must be even and at least 192")
+    if args.anchors and args.count:
+        raise ValueError("Use anchors or a count hint")
+    if args.resume:
+        m = source.load(j)
+        if source.digest(args.video) != m["input_sha256"] or (
+            args.fps and Fraction(args.fps) != Fraction(m["rate"])
+        ):
+            raise ValueError("Resume requires the same input and normalized rate")
+        if args.mirror or args.detector:
+            raise ValueError(
+                "Resume uses the cached inference. Omit --detector and --mirror"
+            )
+    else:
+        if not args.model:
+            args.model = next(Path("deps").glob("mediapipe-0.10.21-*.whl"), None)
+        if not args.model or not args.model.is_file():
+            raise ValueError("Set --model or install the MediaPipe wheel under deps/")
+        if (
+            not args.anchors
+            and not args.detector
+            and not zipfile.is_zipfile(args.model)
+        ):
+            raise ValueError("Provide a detector with --detector or use the full wheel")
+        source.run(args)
+        m = source.load(j)
+    if args.resume and not args.anchors and not (j / "anchors.auto.json").is_file():
+        raise ValueError(
+            "Pass the original manual --anchors file when resuming this job"
+        )
+    if not args.anchors:
+        if not args.resume:
+            detect.detect(j, args.detector or args.model, args.count)
+        args.anchors = j / "anchors.auto.json"
+    if args.retry and not args.model:
+        raise ValueError("Retry requires --model")
+    args.reuse = args.resume
+    capture.run(args)
+    if args.count and len(np.load(j / "pose.npz")["ids"]) != args.count:
+        raise ValueError("Cached performer count mismatch")
+    report = quality.motion(
+        j,
+        m,
+        args.formation,
+        args.baseline,
+        args.checks,
+        args.model if args.retry else None,
+        args.edits,
+    )
+    print("QA", report["status"], report["warnings"], j / "qa.json", flush=True)
+    return report
+
+
+def export(args, report):
+    j = args.job
+    if report.get("regressions"):
+        raise SystemExit(
+            "Export blocked. The selected motion regressed on the approved rig. Inspect qa.json."
+        )
+    if args.strict and report["warnings"]:
+        raise SystemExit("Review the flagged intervals in qa.json before rendering")
+    if args.format == "qa":
+        return
+    ids = list(report["tracks"])
+    names = args.only or ids
+    if len(set(names)) != len(names) or any(name not in ids for name in names):
+        raise ValueError("Choose unique captured tracks")
+    actors = assign(args.actor, names)
+    extras = {
+        flag: assign(getattr(args, flag), actors) for flag in ("map", "bind", "rig")
+    }
+    html = args.format in ("html", "both")
+    mp4 = args.format in ("mp4", "both")
+    out = args.out or j / "output"
+    if (html or actors) and not (args.web / "node_modules/.bin/esbuild").is_file():
+        raise ValueError("Provide --web with Three.js and esbuild installed")
+    out.mkdir(parents=True, exist_ok=False)
+    name = "review" if report["warnings"] else "motion"
+    if args.reference == "overlay" and args.layout != "solo":
+        step("overlay", j)
+    if html or actors:
+        robots = [n for n in names if n not in actors]
+        if robots:
+            step("build", j, "--only", *robots)
+        assets = []
+        for n in names:
+            if n not in actors:
+                assets.append(j / (n + ".glb"))
+                continue
+            dst = out / (n + ".glb")
+            cmd = [
+                args.blender,
+                "-b",
+                "--factory-startup",
+                "--disable-autoexec",
+                "-t",
+                "2",
+                "--python-exit-code",
+                "1",
+                "-P",
+                str(HERE / "retarget.py"),
+                "--",
+                str(Path(actors[n]).resolve()),
+                "--motion",
+                str(j / (n + ".npz")),
+                "--out",
+                str(dst),
+            ]
+            for flag, by_id in extras.items():
+                if n in by_id:
+                    cmd += ["--" + flag, by_id[n]]
+            sp.run(cmd, check=True)
+            assets.append(dst)
+        viewer = out / (name + ".html" if html else "stage.html")
+        opts = ["--formation"] if args.formation else []
+        if html and args.layout != "solo":
+            opts += ["--compare", args.reference]
+        if not html:
+            opts += ["--mute"]
+        step("viewer", j, *assets, "--out", viewer, "--web", args.web, *opts)
+    if mp4:
+        common = [
+            "--layout",
+            args.layout,
+            "--reference",
+            args.reference,
+            "--out",
+            out / (name + ".mp4"),
+        ]
+        if actors:
+            browser = ["--chromium", args.chromium] if args.chromium else []
+            height = max(192, round(args.width * min(1.15, 1.55 / len(names)) / 2) * 2)
+            step("movie", j, viewer, "--size", args.width, height, *browser, *common)
+            if not html:
+                viewer.unlink()
+        else:
+            step(
+                "native",
+                j,
+                "--width",
+                args.width,
+                "--ss",
+                args.ss,
+                "--only",
+                *names,
+                "--blink",
+                *common,
+            )
+    (out / "qa.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+    print(out.resolve(), name, flush=True)
+
+
+if __name__ == "__main__":
+    args = options()
+    export(args, process(args))

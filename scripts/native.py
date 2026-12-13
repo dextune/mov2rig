@@ -4,9 +4,12 @@ import os
 
 os.environ.setdefault("LP_NUM_THREADS", "6")
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
-import argparse, subprocess as sp
+import argparse
+import subprocess as sp
 from pathlib import Path
-import cv2, numpy as np, moderngl as gl
+import cv2
+import numpy as np
+import moderngl as gl
 from scipy.spatial.transform import Rotation
 from fractions import Fraction
 from source import load, digest, probe
@@ -165,7 +168,33 @@ def configure():
     H = round(W * args.height / (PITCH * len(names)) / 2) * 2
     centers = (np.arange(len(names)) - (len(names) - 1) / 2) * PITCH
     spots = np.stack([centers, np.zeros(len(names)), np.zeros(len(names))], 1)
+    motions = [np.load(job / (name + ".npz")) for name in names]
+    modes = {bool(d.get("formation", False)) for d in motions}
+    if len(modes) > 1:
+        raise ValueError("Cannot mix stage and lane coordinates")
+    args.formation = modes.pop()
     target = np.array([0.0, 0.845, 0.0])
+    if args.formation:
+        spots[:] = 0
+        points = np.vstack(
+            [
+                d[k][:, :3]
+                for d in motions
+                for k in ("hand1", "hand-1", "head", "boot1", "boot-1", "pelvis")
+            ]
+        )
+        lo = points.min(0)
+        hi = points.max(0)
+        target = (lo + hi) * 0.5
+        target[1] = (hi[1] + 0.25) * 0.5
+        margin = 1.0 + np.ptp(points[:, 2]) * 0.048
+        args.height = max(
+            args.height, (hi[1] + 0.43 + np.ptp(points[:, 2]) * 0.11) * margin
+        )
+        width = max(1.62, (hi[0] - lo[0] + 0.69) * margin)
+        H = round(W * args.height / width / 2) * 2
+    for d in motions:
+        d.close()
     distance = 14.0
     posCam = target + distance * np.array([0.0, np.sin(0.106), np.cos(0.106)])
     V = view(posCam, target)
@@ -254,7 +283,7 @@ class Studio:
         stage["depthbuf"] = 2
         stage["normals"] = 3
         stage["resolution"] = (w, h)
-        stage["pitch"] = PITCH
+        stage["pitch"] = -1.0 if args.formation else PITCH
         stage["count"] = len(names)
         stage["swatches"].write(
             np.array(ids + [0] * (4 - len(ids)), dtype="i4").tobytes()
@@ -275,14 +304,21 @@ class Studio:
         for j in range(len(names)):
             self.shadow.use()
             self.shadow.clear(depth=1)
-            self.sh["vp"].write(self.LS[j])
+            light = self.LS[j]
+            if args.formation:
+                # Keep the self-shadow projection centered on the moving actor.
+                loc = self.ss["anchor"][i, j]
+                transform = np.eye(4)
+                transform[:3, 3] = [0, 0.83, 0] - loc
+                light = mat(np.frombuffer(light, dtype="f").reshape(4, 4).T @ transform)
+            self.sh["vp"].write(light)
             self.sh["bones"].write(self.pose[j][i])
             self.silhouette[j].render()
             self.scene.use()
             ch["bones"].write(self.pose[j][i])
             ch["face"] = face(i, j)
             ch["tint"] = eyeLight[ids[j]]
-            ch["lightspace"].write(self.LS[j])
+            ch["lightspace"].write(light)
             self.sdepth.use(0)
             self.model[j].render()
         self.out.use()

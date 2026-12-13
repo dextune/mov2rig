@@ -45,7 +45,12 @@ vec3 studio(vec3 dir){
  vec2 p=cam.xz-dir.xz*(cam.y/dir.y);
  int slot=int(clamp(floor(p.x/pitch+float(count)*.5),0.,float(count-1)));
  vec2 center=vec2(pitch*(float(slot)-float(count-1)*.5),0.);
- float dist=length(p-anchor[slot].xz);
+ if(pitch<0.){
+  slot=0;
+  for(int i=1;i<count;i++)if(distance(p,anchor[i].xz)<distance(p,anchor[slot].xz))slot=i;
+  center=anchor[slot].xz;
+ }
+
  float floorLight=exp(-.42*p.y*p.y-.032*p.x*p.x);
  vec3 ground=mix(vec3(.83,.969,1.07),vec3(1.19,1.28,1.33),floorLight);
  float d=length(p-center);
@@ -57,12 +62,20 @@ vec3 studio(vec3 dir){
  float marks=ring(d,.675,.0145,aa)*.78+ring(d,.723,.0038,aa)*.41;
  marks+=ring(d,.634,.013,aa)*smoothstep(.22,.4,cos(a*4.-.27))*.33;
  marks+=ring(d,.698,.018,aa)*smoothstep(.87,.97,cos(a*36.))*.18;
+ if(pitch<0.){
+  marks=0.;
+  soften=1.-smoothstep(.55,1.45,d);
+ }
  ground=mix(ground,ink,min(marks,.9));
- ground=mix(ground,ink,.066*soften*exp(-d*d/.37));
- float ao=0.,shade=0.;
- if(dist<2.5){
+ ground=mix(ground,ink,(pitch<0.?0.:.066)*soften*exp(-d*d/.37));
+ float total=0.;
+ for(int actor=0; actor<count; actor++){
+  if(pitch>0. && actor!=slot)continue;
+  float radius=distance(p,anchor[actor].xz);
+  float ao=0.,shade=0.;
+  if(radius>=2.5)continue;
   for(int q=0;q<2;q++){
-   int j=q+2*slot;
+   int j=q+2*actor;
    vec2 dir=normalize(forwards[j].xz);
    vec2 off=p-soles[j].xz;
    float along=dot(off,dir);
@@ -74,7 +87,7 @@ vec3 studio(vec3 dir){
    ao+=1.11*exp(-edge*edge/(rad*rad)-height*19.);
   }
   for(int i=0;i<14;i++){
-   vec3 s=spheres[i+14*slot];
+   vec3 s=spheres[i+14*actor];
    vec2 v=p-s.xz;
    float w=(i<4?.080:i<8?.075:i<12?.131:.185);
    float attn=w/(w+s.y);
@@ -84,9 +97,10 @@ vec3 studio(vec3 dir){
    float r=w+s.y*.39;
    shade+=.68*exp(-dot(off,off)/(r*r))*attn;
   }
+  float ao2=exp(-radius*radius/.32)*.135;
+  total+=(ao*1.24+shade+ao2)*(pitch<0.?1.-smoothstep(.8,2.45,radius):soften);
  }
- float ao2=exp(-dist*dist/.32)*.135;
- ground*=exp(-vec3(1.22,1.08,.99)*(ao*1.24+shade+ao2)*soften);
+ ground*=exp(-vec3(1.22,1.08,.99)*total);
  return mix(ground,bg,smoothstep(1.1,7.0,-p.y));
 }
 vec3 tonemap(vec3 x){
