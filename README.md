@@ -1,74 +1,118 @@
 # MOV2RIG
 
-MOV2RIG is an agent skill for turning a video into 3D character animation. It tracks each performer separately, transfers their motion to a character, and exports an interactive HTML viewer or an MP4.
+Turn a video of **one to four performers** into 3D character animation. MOV2RIG tracks each person, transfers their motion to a robot or a custom character, and exports a synchronized **MP4** or an **offline HTML viewer**. Run it locally with an AI agent or from the command line.
 
-![Four fictional dancers in teal, yellow, rose and lavender above their color-matched robots A, B, C and D](docs/screenshots/four-robots.jpg)
+[Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation)
 
-*At 1.60 seconds, the four tracks run from A to D, left to right. Match each skeleton to its robot by color.*
+![Four fictional dancers with color-coded skeletons above their matching robots A, B, C and D](docs/screenshots/four-robots.jpg)
 
-Both examples use AI-generated images of fictional dancers in a studio. The robots, timeline and motion track panels come from the MOV2RIG demo.
+*At 1.60 seconds, the dancers appear in the order A, B, C, D. Each robot follows the dancer of the same color.*
+
+Both illustrations use AI-generated fictional dancers. The robots, timeline and track panels come from a custom MOV2RIG demo. The validation recording stays private.
+
+## What’s new
+
+| Feature | How it works |
+| --- | --- |
+| Multi-person tracking | MOV2RIG estimates the cast size, assigns IDs from left to right in the first clear frame and follows 33 landmarks per person through the shot. |
+| Shared stage | `--formation` preserves changes in floor position and relative order, estimates depth, follows turns and detects airborne intervals. Omit it for fixed lanes. |
+| Motion correction | The solver tests corrections for sudden twists, arms passing through the torso or head, and sliding feet. It adjusts the knees when locking a foot and rechecks each correction. |
+| Targeted retries and comparison | `--retry` revisits uncertain joints with shifted and mirrored crops. With a reviewed baseline, MOV2RIG compares each track separately and falls back to the reviewed motion if a check fails. |
+| One-command export | [run.py](scripts/run.py) takes a source video through capture, retargeting, checks and rendering. Use `--format both` to build HTML and MP4 from the same motion. |
 
 ## Use it with an agent
 
-Clone the repository and give your agent access to the entire folder. [SKILL.md](SKILL.md) is the entry point. The agent also needs the scripts, assets and reference guides alongside it.
+Give the agent the entire repository, including [SKILL.md](SKILL.md), scripts, assets and reference guides. Attach the **source video**. You can also attach a model or describe a character for the agent to build.
+
+> Track the four dancers in this clip through both crossings. Give each one a different colored robot and keep them together on one stage. Show the footage above the robots, preserve the music and export both an MP4 and an offline HTML viewer. Flag any frames I should inspect.
+
+## Quick start
+
+The example uses Linux x86-64, Python 3.12, FFmpeg with libx264 and AAC, ffprobe, Node.js and npm. The built-in robot MP4 renderer needs OpenGL 3.3 with EGL. The offline viewer needs a WebGL2 browser.
+
+Start in a working folder containing `dance.mp4`. Keep the source, dependencies and output outside the cloned repository.
 
 ```bash
 git clone https://github.com/dextune/mov2rig.git
+S="$PWD/mov2rig"
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install numpy scipy opencv-python-headless ai-edge-litert moderngl
+python -m pip download --only-binary=:all: --no-deps --dest deps mediapipe==0.10.21
+npm install --prefix web --ignore-scripts --no-audit --no-fund three@0.173.0 esbuild@0.25.0
 ```
 
-Attach a source video. Add a character model if you have one, or describe the character you want the agent to build.
-
-> Use MOV2RIG to track the four dancers in this clip. Give each dancer a different colored robot. Show the original footage above the robots, keep the music in sync and export an MP4.
-
-> Transfer only the performer who starts on the far left to my GLB character. Make an offline HTML viewer with the source footage, frame seeking and camera controls.
-
-## Run a full take
-
-After [capture setup](references/capture.md) and [renderer setup](references/export.md), point `POSE_MODEL` at the local MediaPipe 0.10.21 wheel. Run this from a working directory outside the repository. Set `S` to the absolute repository path.
+MOV2RIG reads the pose models directly from the wheel in `deps/`. Run the following command in the same folder, using a fresh job directory named `take`.
 
 ```bash
-python "$S/scripts/run.py" dance.mp4 take --model "$POSE_MODEL" \
-  --formation --retry --reference overlay --format both --web web
+python "$S/scripts/run.py" dance.mp4 take --formation --retry --format both
 ```
 
-The command detects up to four performers, tracks each ID across the shot, estimates a shared stage, rechecks uncertain joints and renders both formats. An assigned model such as `--actor A=hero.glb` uses Blender. Unassigned performers receive color-matched robots.
+Open `take/qa.json` for the tracking decisions and `take/output/` for the exports. The default view places the footage with skeletons above the robots and preserves the source audio. In HTML, slow down playback, seek to a frame, orbit the stage or reset the camera.
 
-- Use `--format qa` for tracking and numerical checks only.
-- Use `--baseline approved --checks checks.json --strict` to compare with a reviewed job. Weaker proposals yield to the approved motion. An unresolved warning stops a strict export.
-- Open `take/qa.json` for frame ranges and per-track decisions. Outputs marked `review` require inspection.
+| To change the result | Option |
+| --- | --- |
+| Specify the number of performers or provide [manual tracks](references/capture.md) | `--count 4` or `--anchors anchors.json` |
+| Show the footage without skeletons | `--reference source` |
+| Put the stage beside the footage in MP4 | `--layout right` |
+| Show only the 3D stage | `--layout solo` |
+| Choose a single output or run checks without rendering | `--format mp4` (default), `--format html` or `--format qa` |
 
-Read the [automation guide](references/automation.md) for stage coordinates, correction rules, validation points, replay and limitations. See [validation results](docs/validation.md) for a four-person recording where the gate rejected all four automatic pose tracks.
+For the best tracking, use a steady shot with both feet visible. Split clips at cuts or cast changes. Stabilize pans and zooms before using `--formation`. Depth and hidden joints are estimates from one camera.
 
 ## Follow one performer
 
-![The dancer in teal is now second from the left, with four motion tracks below and the mint robot for track A on the right](docs/screenshots/track-a.jpg)
+![The teal dancer is second from the left, with four motion tracks below and the mint robot for A on the right](docs/screenshots/track-a.jpg)
 
-*At 10.40 seconds, the dancers appear in order B, A, D, C. The mint robot still follows A, now second from the left.*
+*At 10.40 seconds, the order is B, A, D, C. The mint robot still follows A, now second from the left.*
 
-The demo uses a custom timeline and track panels. The included renderers can show the 3D stage alone, below the footage or beside it.
+To animate a rigged humanoid with A’s motion, place `hero.glb` beside the video and install Blender 4.3. The offline viewer shows the unmarked footage above the character driven by A.
 
-## How it works
+```bash
+python "$S/scripts/run.py" dance.mp4 solo --actor A=hero.glb --only A --reference source --format html
+```
 
-| Stage | What the agent does | Guide |
-| --- | --- | --- |
-| Capture | Detect each performer or use manual anchors, estimate 33 landmarks and revisit uncertain intervals. | [Capture and correction](references/capture.md) |
-| Retarget | Solve full-body motion in separate lanes or on a shared stage and animate robots or supplied models. | [Rigging and retargeting](references/rig.md) |
-| Quality | Compare poses and measured motion, reject regressions and retain the reviewed track when needed. | [Quality control](references/automation.md) |
-| Export | Build animated GLBs, package the offline viewer, or render an MP4 and verify the timing. | [Rendering and delivery](references/export.md) |
+Repeat `--actor` to assign more characters. Remove `--only A` to render the full cast. Unassigned performers use color-matched robots.
 
-The built-in renderer handles one to four robots. The Blender adapter can inspect GLB, glTF, FBX, BLEND and OBJ files. A rigged humanoid needs compatible bones and skin weights. For an unrigged mesh, the agent fits a [joint guide](assets/guide.example.json) before binding the character.
+The [Blender adapter](references/rig.md) accepts GLB, glTF, FBX, BLEND and OBJ. Rigged humanoids need compatible bones and skin weights. Use `--map A=bones.json` for custom bone names or fit a [joint guide](assets/guide.example.json) and pass `--bind A=guide.json` for a static mesh. [Custom character MP4 export](references/export.md) also requires Playwright and Chromium.
 
-## Local setup
+## Review the motion
 
-The capture workflow was tested on Linux x86-64 with Python 3.12, FFmpeg and ffprobe. The [capture guide](references/capture.md) includes commands for the Python packages and pose model. Install the additional tools for the output you want.
+Read `take/qa.json` before sharing a render. It records which motion each performer uses and flags intervals by zero-based frame number. Inspect crossings, turns, foot contact and the final character mesh. A comparison HTML file embeds the reference footage.
 
-| Output | Additional tools |
+| Status | Export behavior |
 | --- | --- |
-| Robot MP4 | ModernGL and an OpenGL 3.3 EGL context |
-| Interactive HTML | Node.js, npm, Three.js and esbuild at build time, plus a WebGL2 browser for playback |
-| MP4 from the HTML viewer | Playwright and Chromium |
-| Custom humanoid animation | Blender 4.3 with glTF export |
+| `checked` | Writes `motion.mp4` or `motion.html` for the requested formats. Without a baseline, this means the internal checks passed. |
+| `review` | Writes drafts named `review.mp4` or `review.html`. Add `--strict` to stop before rendering when warnings remain. |
+| `rejected` | Blocks export if the final motion regresses against the reviewed rig. |
 
-## Capture tips
+### Compare with an approved take
 
-Keep the full body and both feet in view. A steady camera makes it easier to separate the dancer's movement from camera motion. Review crossings, fast turns and hidden hands before rendering. A single camera leaves depth and occluded joints uncertain, so those positions are estimates.
+Keep the reviewed job in a separate directory such as `approved/`. It must contain `pose.npz` and matching per-performer rig archives from the same normalized source. Follow the [comparison guide](references/automation.md#compare-with-reviewed-work) to label visible joints independently in `checks.json`. Include at least 12 distinct points across three or more frames per performer.
+
+```bash
+python "$S/scripts/run.py" dance.mp4 comparison --formation --retry \
+  --baseline approved --checks checks.json --strict
+```
+
+MOV2RIG evaluates the 2D poses and 3D motion separately. If a new pose track fails comparison or lacks enough labels, it keeps the reviewed track. See [tracking and quality control](references/automation.md) for the acceptance criteria, manual edits and how to reuse captured landmarks with `--resume`.
+
+## Four-performer validation
+
+On one 17.93-second recording (538 frames at 30 fps), automatic tracking found all four performers and recovered the final order **B, A, D, C**. It placed the two crossings five frames late and three frames early. Across 287 visible landmarks, mean error fell from 11.16 px to 11.08 px after retries. The reviewed poses averaged 6.76 px of error.
+
+**The comparison rejected all four new pose tracks and all four new 3D solves.** MOV2RIG kept the reviewed motion and tested corrections on the same shared stage.
+
+| Metric | Before correction | After correction |
+| --- | ---: | ---: |
+| Mean sole drift per supported frame transition | 3.303 mm | 2.492 mm |
+| Mean projected limb direction error | 3.753° | 3.530° |
+| Performer-frames with a torso or helmet proximity alert | 26 | 0 |
+
+Drift is measured in model coordinates. Proximity checks approximate the body and can miss mesh intersections. The [full validation report](docs/validation.md) covers the recording, export checks and separate synthetic tests for a full turn and a jump.
+
+Run the regression suite from the same working folder.
+
+```bash
+python -m unittest discover -s "$S/tests" -v
+```
