@@ -1,0 +1,41 @@
+# Local Python and JavaScript environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+deps/
+
+# Source footage, renders and audio
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.m4v
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.aac
+*.m4a
+*.html
+!assets/viewer.html
+
+# Jobs, landmarks, pose weights and character files
+take/
+review-*/
+anchors.json
+edits.json
+*.npz
+*.tflite
+*.whl
+*.glb
+*.gltf
+*.fbx
+*.blend*
+*.obj
+
+# Local settings
+.env
+.DS_Store
