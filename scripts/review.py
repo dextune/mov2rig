@@ -27,7 +27,175 @@ def groups(log, minimum):
     return merged
 
 
+def packet(args):
+    """Create local synchronized sheets from solved candidates, never validation labels."""
+    from quality import read_pose, EDGES
+    from solve import solve
+    from source import digest
+    from viewer import timeline
+
+    job = args.job
+    m = load(job)
+    rate = float(Fraction(m["rate"]))
+    selected, _, ids = read_pose(job, m)
+    with np.load(job / "candidate.npz", allow_pickle=False) as archive:
+        if str(archive["source"]) != m["sha256"] or list(archive["ids"]) != ids:
+            raise ValueError("Stale candidate")
+        proposal = archive["proposal"] if "proposal" in archive else archive["pose"]
+        boxes = archive["boxes"]
+    review = timeline(job, m, ids)
+    report = json.loads((job / "qa.json").read_text())
+    if "candidate_hash" in report and report["candidate_hash"] != digest(
+        job / "candidate.npz"
+    ):
+        raise ValueError("Changed candidate archive")
+    baseline = read_pose(args.baseline, m, ids)[0] if args.baseline else None
+    tasks = []
+    for j, name in enumerate(ids):
+        events = {
+            (a, b)
+            for a, b, state, _ in review[name]["events"]
+            if state
+            not in (
+                "edited",
+                "fallback",
+                "unresolved",
+                "joint divergence",
+                "reference check",
+            )
+        }
+        events.update(
+            tuple(entry["frames"]) for entry in report["tracks"][name]["retries"]
+        )
+        for a, b in sorted(events or {(0, m["frames"] - 1)}):
+            tasks.append((j, a, b))
+    if args.limit < 1:
+        raise ValueError("Choose a positive limit")
+    args.out.mkdir(parents=True, exist_ok=False)
+    size = 240
+    labels = [
+        "Source",
+        "Selected projection",
+        "Baseline",
+        "Candidate",
+        "Candidate front",
+        "Candidate side",
+    ]
+    result = {}
+    raw = cv2.VideoCapture(str(job / "source.mp4"))
+    rigs = {}
+    try:
+        for j, a, b in sorted(tasks, key=lambda x: x[1])[: args.limit]:
+            name = ids[j]
+            if j not in rigs:
+                rigs[j] = solve(
+                    proposal[:, j],
+                    boxes[:, j],
+                    rate,
+                    False,
+                    spatial=report["formation"],
+                )
+            rig = rigs[j]
+            frames = sorted({a, (a + b) // 2, b})
+            sheet = np.full((len(frames) * size, 6 * size, 3), 24, dtype=np.uint8)
+            for r, f in enumerate(frames):
+                raw.set(cv2.CAP_PROP_POS_FRAMES, f)
+                ok, image = raw.read()
+                if not ok:
+                    raise ValueError("Missing source frame")
+                x, y, h = boxes[f, j]
+                sc = size / (1.3 * h)
+                matrix = np.float32(
+                    [[sc, 0, size / 2 - sc * x], [0, sc, size / 2 - sc * y]]
+                )
+                crop = cv2.warpAffine(image, matrix, (size, size))
+                for c, label in enumerate(labels):
+                    tile = sheet[r * size : (r + 1) * size, c * size : (c + 1) * size]
+                    if c < 4:
+                        pose = (None, selected, baseline, proposal)[c]
+                        if c == 0 or pose is not None:
+                            tile[:] = crop
+                        if pose is not None:
+                            points = cv2.transform(pose[f, j, None, :, :2], matrix)[
+                                0
+                            ].astype(int)
+                            for u, v, _ in EDGES:
+                                cv2.line(
+                                    tile,
+                                    tuple(points[u]),
+                                    tuple(points[v]),
+                                    (64, 233, 249),
+                                    2,
+                                )
+                        elif c:
+                            label = "No baseline"
+                    else:
+
+                        def point(link):
+                            coord = rig[link][f, :3]
+                            axis = 0 if c == 4 else 2
+                            return (
+                                int(120 + 94 * (coord[axis] - rig["pelvis"][f, axis])),
+                                int(218 - 94 * coord[1]),
+                            )
+
+                        cv2.line(tile, (0, 218), (239, 218), (130, 130, 130))
+                        for side, color in (
+                            ("1", (64, 233, 249)),
+                            ("-1", (240, 153, 89)),
+                        ):
+                            for chain in (
+                                [
+                                    "head",
+                                    "chest",
+                                    "arm" + side,
+                                    "fore" + side,
+                                    "hand" + side,
+                                ],
+                                [
+                                    "chest",
+                                    "pelvis",
+                                    "thigh" + side,
+                                    "shin" + side,
+                                    "boot" + side,
+                                ],
+                            ):
+                                cv2.polylines(
+                                    tile,
+                                    [np.int32([point(k) for k in chain])],
+                                    False,
+                                    color,
+                                    2,
+                                )
+                    cv2.rectangle(tile, (0, 0), (size, 22), (24, 24, 24), -1)
+                    cv2.putText(
+                        tile,
+                        f"#{f} {label}",
+                        (4, 16),
+                        0,
+                        0.45,
+                        (235, 235, 235),
+                        1,
+                        cv2.LINE_AA,
+                    )
+            filename = f"{name}_{a}-{b}.jpg"
+            if not cv2.imwrite(str(args.out / filename), sheet):
+                raise IOError(filename)
+            result[filename] = dict(
+                id=name,
+                frames=frames,
+                columns=labels,
+                baseline=baseline is not None,
+                sha256=digest(args.out / filename),
+            )
+    finally:
+        raw.release()
+    (args.out / "index.json").write_text(json.dumps(result, indent=2))
+
+
 def run(args):
+    if getattr(args, "packet", False):
+        return packet(args)
     j = args.job
     m = load(j)
     gaps = json.loads((j / "gaps.json").read_text())
@@ -111,4 +279,6 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--min-seconds", type=float, default=0.15)
     p.add_argument("--limit", type=int, default=12)
+    p.add_argument("--packet", action="store_true")
+    p.add_argument("--baseline", type=Path)
     run(p.parse_args())

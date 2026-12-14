@@ -2,6 +2,8 @@
 
 Use this path for a continuous shot with one to four visible performers. Keep the source, model weights, captures, labels, renders and the approved job in private working directories outside the repository. Never substitute a reference screenshot for the source clip.
 
+For local comparison packets, identity audits, motion archives, editing, source-free playback, advanced mapping and BVH or FBX delivery, follow [Review, edit and reuse motion](interchange.md). Keep `--refine` opt-in. Never count an automatic fallback as an accuracy improvement.
+
 ## Run one take
 
 Follow the [capture setup](capture.md) for Python, FFmpeg and the MediaPipe 0.10.21 wheel. Install the renderer dependencies in the [export guide](export.md). Set `S` to the directory containing the instructions, `INPUT` to the video and `POSE_MODEL` to the local wheel.

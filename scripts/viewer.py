@@ -17,9 +17,82 @@ def encoded(b):
     return base64.b64encode(b).decode("ascii")
 
 
-def main(args):
+def timeline(job, m, names):
+    from capture import spans
+    from quality import read_pose, JOINTS
+    from source import digest
+
+    if not (job / "qa.json").is_file():
+        return {}
+    report = json.loads((job / "qa.json").read_text())
+    if (
+        report["source"] != m["sha256"]
+        or report["frames"] != m["frames"]
+        or report["rate"] != m["rate"]
+        or ("pose_hash" in report and report["pose_hash"] != digest(job / "pose.npz"))
+    ):
+        raise ValueError("Stale viewer report")
+    poses, _, ids = read_pose(job, m)
+    result = {}
+    for name in names:
+        if name not in ids:
+            continue
+        detail = report["tracks"][name]
+        events = []
+
+        def add(intervals, state, joint=-1):
+            for a, b in intervals:
+                if type(a) != int or type(b) != int or not 0 <= a <= b < m["frames"]:
+                    raise ValueError("Invalid timeline interval")
+                events.append([a, b, state, int(joint)])
+
+        fallback = detail["selected"] == "approved"
+        if fallback or detail["solve"] == "approved":
+            add([[0, m["frames"] - 1]], "fallback")
+        for reason in detail.get("reasons", []):
+            if reason in ("reference check", "joint divergence", "unresolved"):
+                add([[0, m["frames"] - 1]], reason)
+        if not fallback:
+            for f, k in detail.get("edited", []):
+                add([[f, f]], "edited", k)
+        for k in JOINTS:
+            for a, b in spans(poses[:, ids.index(name), k, 3] < 0.32):
+                kind = (
+                    "interpolated"
+                    if a > 0
+                    and b < m["frames"] - 1
+                    and b - a + 1 <= 0.24 * float(Fraction(m["rate"]))
+                    else "missing"
+                )
+                add([[a, b]], kind, k)
+        for k, intervals in detail.get("review", {}).items():
+            add(intervals, "candidate warning" if fallback else "review", k)
+        add(detail.get("identity", []), "identity")
+        add(detail.get("angular_alerts", []), "rotation")
+        add(
+            report.get("detection", {})
+            .get("tracks", {})
+            .get(name, {})
+            .get("missed_intervals", []),
+            "detection gap",
+        )
+        for field in ("interactions", "overlap"):
+            for pair, intervals in report.get(field, {}).items():
+                if name in pair.split("/"):
+                    add(intervals, field)
+        result[name] = dict(
+            events=sorted(events),
+            pose="approved" if fallback else "automatic",
+            rig="approved" if detail["solve"] == "approved" else "automatic",
+        )
+    return result
+
+
+def main(args, metadata=None):
     j = args.job
-    m = load(j)
+    m = metadata if metadata is not None else load(j)
+    if metadata is not None and args.compare:
+        raise ValueError("Source-free playback cannot embed a comparison")
     if args.out.exists():
         raise FileExistsError(args.out)
     modules = (args.web / "node_modules").resolve()
@@ -69,6 +142,11 @@ def main(args):
         )
     data = dict(
         actors=actors,
+        timeline=(
+            timeline(j, m, [a["name"] for a in actors])
+            if metadata is None
+            else m.get("timeline", {})
+        ),
         formation=args.formation,
         rate=float(Fraction(m["rate"])),
         n=m["frames"],
@@ -82,7 +160,7 @@ def main(args):
         ) != Fraction(m["rate"]):
             raise ValueError("Timeline mismatch")
         data.update(mime="video/mp4", media=encoded(video.read_bytes()))
-    elif m["audio"] and not args.mute:
+    elif metadata is None and m["audio"] and not args.mute:
         audio = sp.check_output(
             [
                 "ffmpeg",

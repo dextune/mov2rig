@@ -15,6 +15,11 @@ def build(job, name, index, m):
         job / "pose.npz"
     ):
         raise ValueError("Stale rig. Solve the current capture.")
+    return bake(job / f"{name}.glb", name, index, m, poses)
+
+
+def bake(dst, name, index, m, poses):
+    """Bake validated arrays without requiring video or a pose sidecar."""
     verts, tris, bones, tint = robot.create(index)
     color = [int(tint[i : i + 2], 16) / 255 for i in (0, 2, 4)]
     data = bytearray()
@@ -113,7 +118,6 @@ def build(job, name, index, m):
     gltf["buffers"].append(dict(byteLength=len(data)))
     text = json.dumps(gltf, separators=(",", ":"), allow_nan=False).encode()
     text += b" " * (-len(text) % 4)
-    dst = job / f"{name}.glb"
     with dst.open("wb") as f:
         f.write(
             struct.pack(

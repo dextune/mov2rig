@@ -49,3 +49,37 @@ For a local recording, follow the [comparison workflow](../references/automation
 A fresh 48-frame segment exercised automatic detection through robot HTML and MP4 export. The review flags persisted in the output name. A separate nine-frame run assigned a test Blender humanoid to A and produced an animated GLB, HTML and a decoded MP4. This checks the adapter and timing on that fixture. It does not establish skin quality for arbitrary assets.
 
 The full-length comparison uses the same checked motion archives for both formats. The offline viewer was opened in Chromium, played, scrubbed through both crossings and the final frame, rotated and reset. The native MP4 path checks frame count, rate and audio length and decodes every frame.
+
+## Combined development checks
+
+The [development plan](plan/v0.2-v0.3/index.md) defines the targets. The following results describe the December 2026 implementation on Linux x86-64. The private recording and its derivatives remain outside the repository.
+
+### Tracking decision
+
+The source digest matched the previous four-actor job. The original annotated pose archive and held-out label coordinates were unavailable for this rerun. The earlier QA report and the animation embedded in the saved viewer established the reviewed stage order. The earlier pixel error table above describes that prior evaluation only.
+
+| Path on the same 538 frames | First crossing | Second crossing | Decision |
+| --- | ---: | ---: | --- |
+| Reviewed stage | 90 | 103 | Reference |
+| Standard automatic rerun with retries | 95 | 104 | Review |
+| Dense candidate with multi-rate recovery and experimental correction | 95 | 108 | Exclude from automatic selection |
+| Standard crops with experimental repair before the final gate | 95 | 100 | Exclude unverified repairs |
+| Final run with the audit enabled | 95 | 104 | Review, standard motion retained |
+
+An early dense trial lost the cast after frame 79. A slower reference track now guides reacquisition and the report distinguishes disputed intervals from observations. The revised dense trial recovered the final B A D C ordering but failed the one-frame target. The final runner keeps the standard crops. It evaluates dense assignments only for diagnostics. In the absence of independent labels, all four new pose proposals fell back to the standard repair. All four extra support trials failed the comparison with standard correction. All 29 transform arrays per actor in the final selection matched the standard rerun exactly. This was no automatic accuracy win. The one-frame crossing goal and independent held-out comparison remain open.
+
+### Interchange and delivery
+
+- The offline browser test loaded four actors, selected C, sought frame 100, advanced to issue 102, stepped back, played, paused and reset the camera. Both source-free playback and an embedded reference were exercised. A draft MP4 from the development run decoded all 538 frames. A short final run also exercised both output formats.
+- A source-free edit combined trim, half speed, mirroring and a two-cycle loop. The resulting 241 samples drove a separate test character. The archive contained four NPZ files and a JSON manifest. No source media or weights were included.
+- Reimporting four 17-joint BVH files in Blender 4.3.2 over 538 samples gave maximum world pivot differences below 0.00065 mm relative to the canonical skeleton. Blender reported coincident torso pivots. This measures interchange fidelity only. Check the separate part-to-pivot fit report for each job.
+- A custom fixture completed a 538-frame FBX round trip with a maximum bone-head difference below 0.0014 mm. The optional automated tests also bind a generated OBJ and reopen animation-only FBX and skinned GLB at 24, 30 and 30000/1001 fps. An intentionally lowered boot triggered a floor warning in both baked and reopened geometry and blocked strict delivery. These checks apply to Blender 4.3.2 and the tested fixtures. Production rigs, other importers and held-out dance recordings require independent verification.
+
+Run the standard suite and then opt into the Blender tests from the repository root. The viewer control test uses Node.js.
+
+```bash
+python -m unittest discover -s tests -v
+MOV2RIG_TEST_BLENDER=1 python -m unittest discover -s tests -v
+```
+
+The implementation run passed 49 tests with Blender enabled. The regular command skips the two optional Blender tests. Preserve the previous job or return to the [pre-implementation revision](https://github.com/dextune/mov2rig/tree/9d030d31c85e0a94b654929bd1d28b376fffb30b) when comparing behavior. Run new revisions in separate directories.

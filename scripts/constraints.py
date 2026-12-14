@@ -308,24 +308,159 @@ def untwist(keys, p, h, rate):
                 ).as_quat()
 
 
-def correct(keys, p, h, rate):
+def support_point(keys, name):
+    link = keys[name]
+    offset = (
+        [0, -0.104, 0.054]
+        if name.startswith("boot")
+        else [0, -0.055, 0] if name.startswith("hand") else [0, -0.07, 0]
+    )
+    if name.startswith("boot"):
+        offset = Rotation.from_quat(link[:, 3:]).apply(offset)
+    return link[:, :3] + offset
+
+
+def supports(keys, p, h, rate):
+    """Freeze eligible samples before correction, including uncertain seats."""
+    from stage import airborne
+
+    flight = airborne(p, h, rate) > 0.02
+    events = []
+    for name, k in [("pelvis", 23)] + [
+        (part + s, j + i)
+        for i, s in enumerate(SIDES)
+        for part, j in (("boot", 27), ("hand", 15), ("shin", 25))
+    ]:
+        xyz = support_point(keys, name)
+        slow = norm(np.gradient(xyz, axis=0)) * rate < 0.32
+        visible = p[:, k, 3] > 0.45
+        stable = norm(np.gradient(p[:, k, :2], axis=0)) * rate / h < 0.16
+        if name == "pelvis":
+            visible &= p[:, 24, 3] > 0.45
+        mask = visible & stable & slow & ~flight
+        for surface, eligible in (
+            ("floor", abs(xyz[:, 1]) < 0.075),
+            (
+                "seat or unknown",
+                (name == "pelvis") & (xyz[:, 1] >= 0.075) & (xyz[:, 1] < 0.62),
+            ),
+        ):
+            for a, b in spans(mask & eligible):
+                if b - a + 1 >= max(3, 0.115 * rate):
+                    events.append(dict(link=name, surface=surface, frames=[a, b]))
+    return events
+
+
+def support_metrics(keys, events):
+    result = []
+    for event in events:
+        a, b = event["frames"]
+        xyz = support_point(keys, event["link"])[a : b + 1]
+        y = xyz[:, 1]
+        if event["surface"] != "floor":
+            y = y - np.median(y)
+        result.append(
+            dict(
+                samples=len(y),
+                penetration_mm=float(max(0, -y.min()) * 1000),
+                slip_mm=float(norm(np.diff(xyz[:, [0, 2]], axis=0)).mean() * 1000),
+                lost=int(np.sum(abs(y) > 0.075)),
+            )
+        )
+    return result
+
+
+def stabilize(keys, events, protected=None):
+    # A shared translation keeps every bone length and hand gesture exact.
+    # Never force an uncertain seat to ground or separate touching performers.
+    protected = (
+        np.zeros(len(keys["pelvis"]), bool) if protected is None else protected.copy()
+    )
+    for event in events:
+        if event["surface"] != "floor":
+            a, b = event["frames"]
+            protected[a : b + 1] = True
+    shifts = np.zeros_like(keys["pelvis"][:, :3])
+    weights = np.zeros(len(shifts))
+    for event in events:
+        a, b = event["frames"]
+        for start, end in spans(~protected[a : b + 1]):
+            if end - start < 2:
+                continue
+            sl = slice(a + start, a + end + 1)
+            point = support_point(keys, event["link"])[sl]
+            delta = np.median(point, axis=0) - point
+            delta[:, 1] = np.maximum(0, -point[:, 1])
+            fade = np.minimum(
+                1,
+                np.minimum(np.arange(1, len(point) + 1), np.arange(len(point), 0, -1))
+                / 3,
+            )
+            shifts[sl] += np.clip(delta, -0.04, 0.04) * col(fade)
+            weights[sl] += 1
+    for link in keys.values():
+        link[:, :3] += shifts / col(np.maximum(weights, 1))
+
+
+def correct(keys, p, h, rate, refine=False, protected=None):
+    events = supports(keys, p, h, rate) if refine else []
+    initial = current = support_metrics(keys, events)
     before = measure(keys, p, h, rate)
     score = before
     decisions = {}
-    for fn in (untwist, deflect, padded, settle):
+
+    def ground(trial, p, h, rate):
+        stabilize(trial, events, protected)
+
+    methods = (untwist, deflect, padded, settle)
+    if refine:
+        methods += (ground,)
+        hazard = np.zeros(len(p), bool) if protected is None else protected.copy()
+        hazard |= norm(keys["hand1"][:, :3] - keys["hand-1"][:, :3]) < 0.14
+        from stage import airborne
+
+        hazard |= airborne(p, h, rate) > 0.02
+        for event in events:
+            if not event["link"].startswith("boot"):
+                a, b = event["frames"]
+                hazard[a : b + 1] = True
+    for fn in methods:
         if fn is padded and (
             not score["body_frames"] or decisions["deflect"]["accepted"]
         ):
             continue
         trial = {k: v.copy() for k, v in keys.items()}
         fn(trial, p, h, rate)
+        if refine and fn in (deflect, padded, settle):
+            for k in trial:
+                trial[k][hazard] = keys[k][hazard]
         new = measure(trial, p, h, rate)
         accept = no_regression(new, score) and any(
             new[k] < score[k] - 1e-4 for k in score if score[k] is not None
         )
-        decisions[fn.__name__] = dict(accepted=accept, metrics=new)
+        extra = support_metrics(trial, events)
+        if refine:
+            improves = any(
+                x[k] < y[k] - 0.001
+                for x, y in zip(extra, current)
+                for k in ("slip_mm", "penetration_mm")
+            )
+            safe = all(
+                x[k] <= y[k] + 0.001
+                for x, y in zip(extra, current)
+                for k in ("slip_mm", "penetration_mm", "lost")
+            )
+            accept = safe and no_regression(new, score) and (accept or improves)
+        decisions[fn.__name__] = dict(accepted=accept, metrics=new, support=extra)
         if accept:
-            keys, score = trial, new
+            keys, score, current = trial, new, extra
     for v in keys.values():
         v[:, 3:] = consistent(v[:, 3:])
-    return keys, dict(before=before, after=score, trials=decisions)
+    return keys, dict(
+        before=before,
+        after=score,
+        trials=decisions,
+        supports=events,
+        support_before=initial,
+        support_after=current,
+    )

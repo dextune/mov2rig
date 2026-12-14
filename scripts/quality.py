@@ -86,6 +86,89 @@ def repair(p, boxes, rate):
     )
 
 
+def bounded(p, boxes, rate, alternate=None, locked=None):
+    """Score each affected joint with local temporal and anatomical checks."""
+    import hashlib
+
+    out = p.copy()
+    locked = p[..., 3] >= 0.999999 if locked is None else locked
+    logs = []
+    bad = suspect(p, boxes, rate)
+    for k in JOINTS:
+        for a, b in spans(bad[:, k] & ~locked[:, k]):
+            sl = slice(a, b + 1)
+            window = slice(max(0, a - 3), min(len(p), b + 4))
+            center = slice(a - window.start, b + 1 - window.start)
+            height = boxes[window, 2]
+
+            def score(sample):
+                flags = suspect(sample, boxes[window], rate)
+                trajectory = sample[:, k, :3] / np.array([np.median(height)] * 2 + [1])
+                jerk = norm(np.diff(trajectory, n=2, axis=0)).sum()
+                return flags, float(jerk + 0.025 * flags[:, k].sum())
+
+            def fingerprint(x):
+                return hashlib.sha256(x.tobytes()).hexdigest()
+
+            seen = {fingerprint(out[sl, k])}
+            for step in (1, 2):
+                sample = out[window].copy()
+                trial = sample.copy()
+                before, old = score(sample)
+                reason = None
+                if step == 1:
+                    if alternate is None:
+                        continue
+                    trial[center, k] = alternate[sl, k]
+                elif (
+                    a == 0
+                    or b == len(p) - 1
+                    or b - a + 1 > 0.24 * rate
+                    or before[center.start - 1, k]
+                    or before[center.stop, k]
+                ):
+                    reason = "unsupported gap"
+                else:
+                    trial[center, k, :3] = np.linspace(
+                        out[a - 1, k, :3], out[b + 1, k, :3], b - a + 3
+                    )[1:-1]
+                    trial[center, k, 3] = 0
+                key = fingerprint(trial[center, k])
+                after, new = score(trial)
+                if reason is None:
+                    if key in seen:
+                        reason = "repeated proposal"
+                    elif np.any(after & ~before):
+                        reason = "new warning"
+                    elif not new < old - 0.0001:
+                        reason = "no improvement"
+                logs.append(
+                    dict(
+                        pass_number=step,
+                        joint=k,
+                        frames=[a, b],
+                        before=old,
+                        after=new,
+                        accepted=reason is None,
+                        hash=key,
+                        method="alternate crop" if step == 1 else "interpolation",
+                        reason=reason or "improved",
+                    )
+                )
+                if reason:
+                    break
+                seen.add(key)
+                out[sl, k] = trial[center, k]
+                if not after[center, k].any():
+                    break
+    remaining = suspect(out, boxes, rate)
+    return (
+        out,
+        logs,
+        {str(k): spans(remaining[:, k]) for k in JOINTS if remaining[:, k].any()},
+    )
+
+
 def read_pose(job, m, ids=None):
     with np.load(job / "pose.npz", allow_pickle=False) as f:
         p, b, names = f["pose"], f["boxes"], f["ids"].tolist()
@@ -263,7 +346,9 @@ def revisit(job, m, p, boxes, ids, rate, model, edits=None):
     }
 
 
-def select_poses(job, m, baseline=None, labels=None, retry_model=None, edits=None):
+def select_poses(
+    job, m, baseline=None, labels=None, retry_model=None, edits=None, refine=False
+):
     from fractions import Fraction
 
     rate = float(Fraction(m["rate"]))
@@ -277,25 +362,59 @@ def select_poses(job, m, baseline=None, labels=None, retry_model=None, edits=Non
         revisit(job, m, p, b, ids, rate, retry_model, edits) if retry_model else (p, {})
     )
     chosen, chosen_boxes = p.copy(), b.copy()
+    manual = json.loads(Path(edits).read_text()) if edits else {}
+    tracking = job / "tracking.json"
+    disputed = {}
+    if tracking.exists():
+        info = json.loads(tracking.read_text())
+        if info["source"] != m["sha256"]:
+            raise ValueError("Stale automatic tracking report")
+        disputed = info.get("disputed", {})
+    proposals = p.copy()
     details = {}
     for j, name in enumerate(ids):
-        proposal, attempts, gaps = repair(revised[:, j], b[:, j], rate)
+        edits_at = [[f, k] for who, f, k, *_ in manual.get("set", []) if who == name]
+        if refine:
+            locked = p[:, j, :, 3] >= 0.999999
+            for who, lo, hi in manual.get("hide", []):
+                if who == name:
+                    locked[lo : hi + 1] = True
+            proposal, attempts, gaps = bounded(
+                p[:, j], b[:, j], rate, revised[:, j] if retry_model else None, locked
+            )
+        else:
+            proposal, attempts, gaps = repair(revised[:, j], b[:, j], rate)
+        proposals[:, j] = proposal
         scale = box[:, j, 2] if baseline else b[:, j, 2]
         points = checks_by_id[name]
         original = evaluate(p[:, j], points, scale)
         after = evaluate(proposal, points, scale)
         improved = not points or wins(after, original)
         candidate = proposal if improved else p[:, j]
+        standard_fallback = False
+        if refine:
+            # Local smoothness alone cannot establish fidelity. Require
+            # independent evidence before replacing the standard repair.
+            standard, _, standard_gaps = repair(revised[:, j], b[:, j], rate)
+            standard_score = evaluate(standard, points, scale)
+            if not points or not wins(after, standard_score):
+                standard_fallback = True
+                improved = not points or wins(standard_score, original)
+                candidate = standard if improved else p[:, j]
+                gaps = standard_gaps
         if not improved:
             old_flags = suspect(candidate, b[:, j], rate)
             gaps = {
                 str(k): spans(old_flags[:, k]) for k in JOINTS if old_flags[:, k].any()
             }
-        score = after if improved else original
+        score = evaluate(candidate, points, scale)
         entry = dict(
+            edited=edits_at,
             auto=original,
             repaired=after,
-            correction_kept=improved,
+            correction_kept=improved and not standard_fallback,
+            standard_fallback=standard_fallback,
+            candidate_score=score,
             redetection=extra.get(name),
             retries=attempts,
             review=gaps,
@@ -305,16 +424,36 @@ def select_poses(job, m, baseline=None, labels=None, retry_model=None, edits=Non
             old = evaluate(ref[:, j], points, scale)
             fidelity = agreement(candidate, ref[:, j], box[:, j])
             entry.update(approved=old, agreement=fidelity)
-            if not wins(score, old) or fidelity["mismatch_intervals"] or gaps:
+            if (
+                not wins(score, old)
+                or fidelity["mismatch_intervals"]
+                or gaps
+                or disputed.get(name)
+            ):
                 chosen[:, j], chosen_boxes[:, j] = ref[:, j], box[:, j]
                 entry["selected"] = "approved"
             else:
                 chosen[:, j] = candidate
         else:
             chosen[:, j] = candidate
+        if entry["selected"] == "approved":
+            entry["reasons"] = [
+                reason
+                for flag, reason in (
+                    (not wins(score, old), "reference check"),
+                    (bool(fidelity["mismatch_intervals"]), "joint divergence"),
+                    (bool(gaps or disputed.get(name)), "unresolved"),
+                )
+                if flag
+            ]
         details[name] = entry
     np.savez_compressed(
-        job / "candidate.npz", pose=p, boxes=b, ids=ids, source=m["sha256"]
+        job / "candidate.npz",
+        pose=p,
+        proposal=proposals,
+        boxes=b,
+        ids=ids,
+        source=m["sha256"],
     )
     np.savez_compressed(
         job / "pose.npz", pose=chosen, boxes=chosen_boxes, ids=ids, source=m["sha256"]
@@ -322,20 +461,34 @@ def select_poses(job, m, baseline=None, labels=None, retry_model=None, edits=Non
     return chosen, chosen_boxes, ids, details
 
 
-def motion(job, m, formation, baseline=None, labels=None, retry_model=None, edits=None):
+def motion(
+    job,
+    m,
+    formation,
+    baseline=None,
+    labels=None,
+    retry_model=None,
+    edits=None,
+    refine=False,
+):
     from fractions import Fraction
     from constraints import correct, measure, no_regression, angles
     from solve import solve
     import stage
 
     rate = float(Fraction(m["rate"]))
-    p, boxes, ids, details = select_poses(job, m, baseline, labels, retry_model, edits)
+    p, boxes, ids, details = select_poses(
+        job, m, baseline, labels, retry_model, edits, refine
+    )
     report = dict(
+        candidate_hash=digest(job / "candidate.npz"),
         source=m["sha256"],
         rate=m["rate"],
         frames=len(p),
         formation=formation,
         tracks=details,
+        pose_hash=digest(job / "pose.npz"),
+        refine=refine,
         comparison="approved job" if baseline else "internal checks only",
     )
     warnings = []
@@ -346,6 +499,10 @@ def motion(job, m, formation, baseline=None, labels=None, retry_model=None, edit
         if info["source"] != m["sha256"]:
             raise ValueError("Stale automatic tracking report")
         report["detection"] = info
+        for name, intervals in info.get("disputed", {}).items():
+            if name in details and intervals:
+                details[name]["identity"] = intervals
+                warnings.append(name + " has disputed identity assignments")
     if len(ids) > 1:
         report["overlap"] = {}
         for i in range(len(ids)):
@@ -379,6 +536,16 @@ def motion(job, m, formation, baseline=None, labels=None, retry_model=None, edit
             report["closest_roots_m"] = float(distance.min())
             if distance.min() < 0.48:
                 warnings.append("Inspect overlapping performers")
+            if refine:
+                for i, name in enumerate(ids):
+                    for k in range(i):
+                        near = norm(tracks[:, i] - tracks[:, k]) < 0.85
+                        if near.any():
+                            report.setdefault("interactions", {})[
+                                ids[k] + "/" + name
+                            ] = spans(near)
+                if report.get("interactions"):
+                    warnings.append("Inspect possible contact between performers")
     for j, name in enumerate(ids):
         a, b = p[:, j], boxes[:, j]
         h = b[:, 2]
@@ -400,7 +567,22 @@ def motion(job, m, formation, baseline=None, labels=None, retry_model=None, edit
             if not no_regression(score, previous):
                 detail["solve"] = "approved"
                 keys = old
-        keys, log = correct(keys, a, h, rate)
+        protected = np.zeros(len(p), bool)
+        for pair, spans_ in report.get("interactions", {}).items():
+            if name in pair.split("/"):
+                for start, end in spans_:
+                    protected[start : end + 1] = True
+        if refine:
+            standard, standard_log = correct(
+                {k: v.copy() for k, v in keys.items()}, a, h, rate
+            )
+        keys, log = correct(keys, a, h, rate, refine=refine, protected=protected)
+        if refine:
+            if not no_regression(log["after"], standard_log["after"]):
+                detail["discarded_support_trial"] = log
+                keys, log = standard, standard_log
+            else:
+                detail["standard_metrics"] = standard_log["after"]
         detail["rig"] = log
         detail["provenance"] = dict(
             pose=detail["selected"],
@@ -441,6 +623,7 @@ def motion(job, m, formation, baseline=None, labels=None, retry_model=None, edit
             pose_hash=digest(job / "pose.npz"),
             **keys,
         )
+        detail["rig_hash"] = digest(job / (name + ".npz"))
         print(name, detail["selected"], detail["solve"], log["after"], flush=True)
     report["warnings"] = warnings
     report["status"] = (

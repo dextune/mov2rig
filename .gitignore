@@ -50,3 +50,11 @@ take.json
 sheet.jpg
 *.onnx
 *.npy
+
+# Private motion exports and local review evidence
+*.bvh
+*.map.json
+*.glb.qa.json
+*.fbx.qa.json
+bvh.json
+delivery.json

@@ -9,7 +9,7 @@ from fractions import Fraction
 import cv2
 import numpy as np
 from scipy.ndimage import gaussian_filter1d as smooth
-from source import load
+from source import load, digest
 
 
 def crops(path, m):
@@ -157,7 +157,15 @@ def run(args):
                     r[inconsistent, 3] *= 0.64
                 raw[i, j] = r
         cap.release()
-        np.savez_compressed(fn, raw=raw, ids=ids, boxes=boxes, source=m["sha256"])
+        np.savez_compressed(
+            fn,
+            raw=raw,
+            ids=ids,
+            boxes=boxes,
+            source=m["sha256"],
+            model_hash=digest(Path(args.model)),
+            mirror=bool(args.mirror),
+        )
     if not np.isfinite(raw).all():
         raise ValueError("Nonfinite landmark data")
     clean = raw.copy()
@@ -168,7 +176,14 @@ def run(args):
                 raise ValueError("Invalid occlusion")
             clean[lo : hi + 1, ids.index(who), :, 3] = 0
         for who, i, k, x, y, z in edits.get("set", []):
-            if not 0 <= i < n or not 0 <= k < 33:
+            if not (
+                0 <= i < n
+                and 0 <= k < 33
+                and 0 <= x < m["width"]
+                and 0 <= y < m["height"]
+                and np.isfinite(z)
+                and abs(z) <= np.finfo(np.float32).max
+            ):
                 raise ValueError("Invalid correction")
             clean[i, ids.index(who), k] = [x, y, z, 1]
     issues = {}
@@ -213,6 +228,9 @@ def run(args):
                 )
                 r[:, k, d] = smooth(data[:, d], max(0.38, sigma * f), mode="nearest")
         issues[name] = log
+    if args.edits:
+        for who, i, k, x, y, z in edits.get("set", []):
+            clean[i, ids.index(who), k] = [x, y, z, 1]
     np.savez_compressed(
         job / "pose.npz", pose=clean, ids=ids, boxes=boxes, source=m["sha256"]
     )

@@ -2,7 +2,7 @@
 
 Turn a video of **one to four performers** into 3D character animation. MOV2RIG tracks each person, transfers their motion to a robot or a custom character, and exports a synchronized **MP4** or an **offline HTML viewer**. Run it locally with an AI agent or from the command line.
 
-[Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
+[Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Motion files](#motion-files-and-review) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
 
 **Commercial use** is permitted for the [MIT core](LICENSE) and the [GPL-3.0-or-later Blender adapter](scripts/retarget.py) under their respective terms. Check [asset exclusions and model terms](docs/licensing.md) before publishing or redistributing a result.
 
@@ -61,6 +61,28 @@ Open `take/qa.json` for the tracking decisions and `take/output/` for the export
 | Choose a single output or run checks without rendering | `--format mp4` (default), `--format html` or `--format qa` |
 
 For the best tracking, use a steady shot with both feet visible. Split clips at cuts or cast changes. Stabilize pans and zooms before using `--formation`. Depth and hidden joints are estimates from one camera.
+
+## Motion files and review
+
+Use `--refine` on a fresh take for an extra identity audit, bounded joint repair proposals and body support checks. The standard tracker remains active. The dense candidate missed the crossing tolerance on the four-person test. The viewer now shows per-person issues, frame numbers and pose provenance.
+
+After the quick start, package a selected take once and use it without the original video.
+
+```bash
+python "$S/scripts/review.py" take --packet --out sheets
+python "$S/scripts/motion.py" pack take archive
+python "$S/scripts/motion.py" check archive
+python "$S/scripts/motion.py" bvh archive bvh-out
+python "$S/scripts/replay.py" archive offline --format html --web web
+```
+
+Each export needs a new directory. Review warnings follow the archive. Add `--strict` to block drafts. For FBX, supply a skinned character and install Blender 4.3.
+
+```bash
+python "$S/scripts/replay.py" archive animation --only A --actor A=hero.glb --auto-map --mesh-qa --format fbx
+```
+
+See [editing, custom actors and interchange](references/interchange.md) for trim, speed, mirror, loops, map reuse, mesh checks and output limitations.
 
 ## Follow one performer
 
@@ -132,6 +154,6 @@ Credit in an app or video is welcome and optional. Suggested wording is “Motio
 
 Read the [licensing guide](docs/licensing.md) for paid apps, exports and redistribution. Contributors should follow the [change checklist](AGENTS.md) and [release plan](docs/plan/licensing.md).
 
-## Development roadmap
+## Development and testing
 
-The [v0.2 and v0.3 plan](docs/plan/v0.2-v0.3/index.md) covers motion quality, reusable animation, BVH and optional FBX export. It includes a [dependency review](docs/plan/v0.2-v0.3/dependencies.md) and [acceptance tests](docs/plan/v0.2-v0.3/verification.md). These are planned features.
+The [v0.2 and v0.3 plan](docs/plan/v0.2-v0.3/index.md) covers motion quality, reusable animation, BVH and optional FBX export. It includes a [dependency review](docs/plan/v0.2-v0.3/dependencies.md) and [acceptance tests](docs/plan/v0.2-v0.3/verification.md). See the [implementation results and remaining limits](docs/validation.md#combined-development-checks) before evaluating an export.

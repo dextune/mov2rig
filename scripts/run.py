@@ -37,6 +37,11 @@ def options():
     p.add_argument("--anchors", type=Path)
     p.add_argument("--count", type=int, choices=range(1, 5))
     p.add_argument("--fps")
+    p.add_argument(
+        "--refine",
+        action="store_true",
+        help="Experimental identity matching, support trials and bounded repair",
+    )
     p.add_argument("--mirror", action="store_true")
     p.add_argument("--edits", type=Path)
     p.add_argument(
@@ -66,6 +71,14 @@ def options():
         help="Stop before export if review flags remain",
     )
     p.add_argument("--format", choices=("mp4", "html", "both", "qa"), default="mp4")
+    p.add_argument(
+        "--auto-map",
+        action="store_true",
+        help="Check aliases, hierarchy and rest geometry on custom rigs",
+    )
+    p.add_argument(
+        "--mesh-qa", action="store_true", help="Sample baked and reopened custom meshes"
+    )
     p.add_argument("--actor", action="append", default=[], metavar="ID=MODEL")
     p.add_argument("--map", action="append", default=[], metavar="ID=JSON")
     p.add_argument("--bind", action="append", default=[], metavar="ID=JSON")
@@ -133,7 +146,13 @@ def process(args):
         )
     if not args.anchors:
         if not args.resume:
-            detect.detect(j, args.detector or args.model, args.count)
+            detect.detect(
+                j,
+                args.detector or args.model,
+                args.count,
+                refine=args.refine,
+                landmark=args.model,
+            )
         args.anchors = j / "anchors.auto.json"
     if args.retry and not args.model:
         raise ValueError("Retry requires --model")
@@ -147,11 +166,55 @@ def process(args):
         args.formation,
         args.baseline,
         args.checks,
-        args.model if args.retry else None,
+        args.model if args.retry or args.refine else None,
         args.edits,
+        refine=args.refine,
     )
+    with np.load(j / "raw.npz", allow_pickle=False) as raw:
+        report["capture"] = {
+            "model_hash": str(raw["model_hash"]) if "model_hash" in raw else None,
+            "mirror": bool(raw["mirror"]) if "mirror" in raw else None,
+            "anchor_hash": source.digest(args.anchors),
+            "edit_hash": source.digest(args.edits) if args.edits else None,
+            "retry_hash": (
+                source.digest(args.model)
+                if args.model and (args.retry or args.refine)
+                else None
+            ),
+        }
+    (j / "qa.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     print("QA", report["status"], report["warnings"], j / "qa.json", flush=True)
     return report
+
+
+def adapt(args, n, model, extras, motion, dst):
+    cmd = [
+        args.blender,
+        "-b",
+        "--factory-startup",
+        "--disable-autoexec",
+        "-t",
+        "2",
+        "--python-exit-code",
+        "1",
+        "-P",
+        str(HERE / "retarget.py"),
+        "--",
+        str(Path(model).resolve()),
+        "--motion",
+        str(motion.resolve()),
+        "--out",
+        str(dst.resolve()),
+    ]
+    for flag, by_id in extras.items():
+        if n in by_id:
+            cmd += ["--" + flag, by_id[n]]
+    for option in ("auto_map", "mesh_qa", "strict"):
+        if getattr(args, option):
+            cmd.append("--" + option.replace("_", "-"))
+    sp.run(cmd, check=True)
+    if args.mesh_qa:
+        return json.loads(dst.with_suffix(dst.suffix + ".qa.json").read_text())
 
 
 def export(args, report):
@@ -164,6 +227,8 @@ def export(args, report):
         raise SystemExit("Review the flagged intervals in qa.json before rendering")
     if args.format == "qa":
         return
+    if (args.mesh_qa or args.auto_map) and not args.actor:
+        raise ValueError("--mesh-qa and --auto-map require a custom actor")
     ids = list(report["tracks"])
     names = args.only or ids
     if len(set(names)) != len(names) or any(name not in ids for name in names):
@@ -191,28 +256,12 @@ def export(args, report):
                 assets.append(j / (n + ".glb"))
                 continue
             dst = out / (n + ".glb")
-            cmd = [
-                args.blender,
-                "-b",
-                "--factory-startup",
-                "--disable-autoexec",
-                "-t",
-                "2",
-                "--python-exit-code",
-                "1",
-                "-P",
-                str(HERE / "retarget.py"),
-                "--",
-                str(Path(actors[n]).resolve()),
-                "--motion",
-                str(j / (n + ".npz")),
-                "--out",
-                str(dst),
-            ]
-            for flag, by_id in extras.items():
-                if n in by_id:
-                    cmd += ["--" + flag, by_id[n]]
-            sp.run(cmd, check=True)
+            result = adapt(args, n, actors[n], extras, j / (n + ".npz"), dst)
+            if result and result["status"] != "checked":
+                report.setdefault("delivery_warnings", []).append(
+                    n + " needs a mesh check"
+                )
+                name = "review"
             assets.append(dst)
         viewer = out / (name + ".html" if html else "stage.html")
         opts = ["--formation"] if args.formation else []

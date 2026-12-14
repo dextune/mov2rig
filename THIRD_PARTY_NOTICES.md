@@ -35,3 +35,9 @@ The model card identifies Apache-2.0. A model family name alone cannot establish
 ## Update this inventory
 
 For every addition or upgrade, identify the feature, version or commit, source, terms, integration method and affected artifacts. Record separate decisions for commercial use, redistribution and outputs. Use the [release plan](docs/plan/licensing.md) for evidence requirements. Preserve all applicable upstream notices alongside this summary.
+
+## Motion review and interchange
+
+The implementation uses the [reviewed local stack](docs/plan/v0.2-v0.3/dependencies.md). There are no new required packages, model downloads or vendor SDKs. The original BVH writer, archive code, neutral mapping logic and synthetic fixture generators are MIT project code. Blender inspection, evaluated geometry and FBX operations stay in the GPL adapter. The optional integration test invokes an installed Blender executable.
+
+The verification environment used a locally installed Chromium test binary via [@sparticuz/chromium 133.0.0](https://www.npmjs.com/package/@sparticuz/chromium/v/133.0.0) with Playwright. That test executable and its components are excluded from distribution. No new weights or browser binaries enter the checkout, archives or HTML. Review the actual skeleton, animation, character and embedded content before sharing any output.

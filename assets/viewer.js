@@ -89,10 +89,53 @@ async function main(){
  addEventListener('resize',resize);resize();
  let t=0,run=false,prev=0,speed=1;
  controls.max=n-1;
+ const track=get('track'), frame=get('frame'), rail=get('rail'), marker=document.createElement('i');
+ const joints=['nose','left eye inner','left eye','left eye outer','right eye inner','right eye','right eye outer','left ear','right ear','mouth left','mouth right'];
+ for(const part of ['shoulder','elbow','wrist','little finger','index','thumb','hip','knee','ankle','heel','toe'])joints.push('left '+part,'right '+part);
+ const color={edited:'#68bcff',interpolated:'#ffbd61',fallback:'#b697ff'};
+ let review, issues=[];
+ function readFrame(f){
+  if(!review)return;
+  frame.value=f;marker.style.left=(100*f/Math.max(1,n-1))+'%';
+  const notes=new Map();
+  for(const [a,b,state,k] of review.events){
+   if(a>f||f>b)continue;
+   if(!notes.has(state))notes.set(state,new Set());
+   if(k>=0)notes.get(state).add(joints[k]);
+  }
+  const words=[...notes].map(([state,labels])=>state+' '+[...labels].join(', '));
+  get('decision').textContent='Pose '+review.pose+' · Rig '+review.rig+' · '+(words.join(' / ')||'Observed');
+ }
+ function selectTrack(){
+  review=data.timeline[track.value];
+  rail.replaceChildren();
+  const starts=new Set();
+  for(const [a,b,state] of review.events){
+   if(state!=='edited'&&state!=='observed')starts.add(a);
+   const bar=document.createElement('span');
+   Object.assign(bar.style,{left:(100*a/n)+'%',width:(100*(b-a+1)/n)+'%',background:color[state]||'#fa776f'});
+   bar.title=state+' · '+a+'–'+b;
+   bar.onclick=e=>{e.stopPropagation();jump(a)};
+   rail.append(bar);
+  }
+  issues=Array.from(starts).sort((a,b)=>a-b);
+  get('previous').disabled=get('next').disabled=!issues.length;
+  rail.append(marker);readFrame(+controls.value);
+ }
+ function jump(f){stop();seek(Math.max(0,Math.min(n-1,Math.round(f))))}
+ if(!still&&Object.keys(data.timeline||{}).length){
+  for(const name of Object.keys(data.timeline))track.add(new Option(name,name));
+  frame.max=n-1;frame.onchange=()=>jump(+frame.value);
+  get('qa').hidden=false;track.onchange=selectTrack;
+  rail.onclick=e=>jump((e.clientX-rail.getBoundingClientRect().left)*n/rail.clientWidth);
+  get('next').onclick=()=>jump(issues.find(f=>f>+controls.value)??issues[0]);
+  get('previous').onclick=()=>jump(issues.slice().reverse().find(f=>f<+controls.value)??issues.at(-1));
+  selectTrack();
+ }
  function show(f){
   f=Math.min(n-1,Math.max(0,f));
   for(const p of paths)p.evaluate(f/rate);
-  draw();controls.value=Math.round(f);get('time').textContent=(f/rate).toFixed(2)+' / '+duration.toFixed(2)+'s';
+  readFrame(Math.round(f));draw();controls.value=Math.round(f);get('time').textContent=(f/rate).toFixed(2)+' / '+duration.toFixed(2)+'s';
  }
  function seek(f){t=f/rate;if(media)media.currentTime=t;show(f)}
  function stop(){run=false;button.textContent='Play';if(media)media.pause()}
