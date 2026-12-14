@@ -131,3 +131,7 @@ python -m unittest discover -s "$S/tests" -v
 Credit in an app or video is welcome and optional. Suggested wording is “Motion capture powered by [MOV2RIG](https://github.com/dextune/mov2rig).” Keep required software notices when sharing code or an offline viewer.
 
 Read the [licensing guide](docs/licensing.md) for paid apps, exports and redistribution. Contributors should follow the [change checklist](AGENTS.md) and [release plan](docs/plan/licensing.md).
+
+## Development roadmap
+
+The [v0.2 and v0.3 plan](docs/plan/v0.2-v0.3/index.md) covers motion quality, reusable animation, BVH and optional FBX export. It includes a [dependency review](docs/plan/v0.2-v0.3/dependencies.md) and [acceptance tests](docs/plan/v0.2-v0.3/verification.md). These are planned features.

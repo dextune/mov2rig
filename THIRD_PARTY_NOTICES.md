@@ -16,6 +16,8 @@ The documented setup downloads the [MediaPipe 0.10.21 wheel](https://pypi.org/pr
 | `mediapipe/modules/pose_detection/pose_detection.tflite` | [detect.py](scripts/detect.py) | Verify the detector's exact distribution, terms and notices independently. |
 | `mediapipe/modules/pose_landmark/pose_landmark_full.tflite` | [capture.py](scripts/capture.py) | Match the artifact to the [BlazePose GHUM 3D model card](https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf) and confirm the applicable terms. |
 
+The [v0.2 and v0.3 review](docs/plan/v0.2-v0.3/dependencies.md) records the inspected Linux wheel hashes and matches both extracted files to the upstream build manifest. Exact model permissions remain under review. No new dependencies are introduced by the plan.
+
 The model card identifies Apache-2.0. A model family name alone cannot establish which binary a user selected. Review replacement files supplied through `--model`, `--detector` or `MOV2RIG_MODEL` separately. Do not bundle unverified weights. When redistributing Apache-2.0 material, follow [section 4](https://www.apache.org/licenses/LICENSE-2.0), including license delivery, change notices, retained attributions and relevant NOTICE content where applicable.
 
 ## Installed tools and libraries
