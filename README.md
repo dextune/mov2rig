@@ -157,3 +157,5 @@ Read the [licensing guide](docs/licensing.md) for paid apps, exports and redistr
 ## Development and testing
 
 The [v0.2 and v0.3 plan](docs/plan/v0.2-v0.3/index.md) covers motion quality, reusable animation, BVH and optional FBX export. It includes a [dependency review](docs/plan/v0.2-v0.3/dependencies.md) and [acceptance tests](docs/plan/v0.2-v0.3/verification.md). See the [implementation results and remaining limits](docs/validation.md#combined-development-checks) before evaluating an export.
+
+The [agent-first improvement plan](docs/plan/agent-first/index.md) proposes safeguards for manual edits and final review. Read the [decision record](docs/plan/agent-first/decisions.md) for the evidence and trade-offs, and the [evaluation protocol](docs/plan/agent-first/verification.md) for comparisons with an agent working independently.
