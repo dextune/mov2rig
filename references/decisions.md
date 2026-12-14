@@ -1,5 +1,7 @@
 # Agent review and delivery
 
+MOV2RIG is **agent-first**. The agent decides how to interpret the source, which changes to accept and whether the final files meet the user’s brief. The [four-performer demo](../README.md) used **GPT Astra 6.3**. These review steps apply across agents.
+
 Choose the route from the available evidence. Preserve the best existing motion. Inspect source playback before using a new estimate. A numerical improvement can still erase an accent, invent a turn or move a planted foot. If no helper improves the shot, use independent work and keep the earlier revision.
 
 ## Start from the strongest input

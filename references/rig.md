@@ -1,5 +1,7 @@
 # Rigging and retargeting
 
+In the [agent-first workflow](decisions.md), the agent checks the target rig and decides which corrections preserve the performance. Inspect the rendered character before accepting a foot lock, especially during a deliberate slide or jump.
+
 For coordinated travel, run `solve.py take --formation`. It places each performer in a shared coordinate system, estimates front and back turns from signed body axes and lifts both feet for brief airborne intervals. Use [the complete workflow](automation.md) to add measured physical corrections and rollback. Check frame order at crossings from the front and side.
 
 ## Solve the motion

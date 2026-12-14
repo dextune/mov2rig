@@ -1,5 +1,7 @@
 # Contributing to MOV2RIG
 
+MOV2RIG is an **agent-first project**. Design each tool so the agent can use it independently, inspect its output and decline changes. A new default must preserve or improve on the same agent’s independent work.
+
 ## Preserve agent decisions
 
 Read the [design decisions](docs/plan/agent-first/decisions.md) before changing motion selection or approval. Preserve explicit instructions, reviewed inputs and the independent agent route. Keep helpers individually usable. Record every competing revision and surface conflicts before delivery. Never infer visual approval from technical status or propagate approval after editing.

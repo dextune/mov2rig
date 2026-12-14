@@ -1,5 +1,7 @@
 # Tracking, spatial motion and quality control
 
+In MOV2RIG’s [agent-first workflow](decisions.md), the agent chooses which stages to run. Treat batch output as a draft. Compare it with the source and keep the agent’s independent solution wherever it preserves motion more faithfully.
+
 Use this path for a continuous shot with one to four visible performers. Keep the source, model weights, captures, labels, renders and the approved job in private working directories outside the repository. Never substitute a reference screenshot for the source clip.
 
 For local comparison packets, identity audits, motion archives, editing, source-free playback, advanced mapping and BVH or FBX delivery, follow [Review, edit and reuse motion](interchange.md). Keep `--refine` opt-in. Never count an automatic fallback as an accuracy improvement.

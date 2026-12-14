@@ -1,5 +1,7 @@
 # Review, edit and reuse motion
 
+In the [agent-first workflow](decisions.md), start with the motion the agent selected. Preserve that revision, apply edits to a copy and review the result on the intended character before delivery.
+
 Run these examples outside the checkout with `S` set to its absolute path. Follow [setup](../README.md#quick-start) first. Use fresh directories for every revision. Keep source jobs, review sheets, models and motion archives private unless cleared for distribution.
 
 ## Choose what to reuse

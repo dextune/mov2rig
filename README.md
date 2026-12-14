@@ -1,6 +1,10 @@
 # MOV2RIG
 
-Turn a video of **one to four performers** into 3D character animation. MOV2RIG tracks each person, transfers their motion to a robot or a custom character, and exports a synchronized **MP4** or an **offline HTML viewer**. Run it locally with an AI agent or from the command line.
+**MOV2RIG is an agent-first project for video motion capture and 3D animation.** The AI agent studies the footage, chooses which tools to use, decides which corrections to keep and reviews the final animation against the source.
+
+**The four-performer demo was created with GPT Astra 6.3.** You can use other agents or run the tools locally from the command line.
+
+Track **one to four performers**, transfer their motion to robots or custom characters, and export a synchronized **MP4** or an **offline HTML viewer**.
 
 [Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Motion files](#motion-files-and-review) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
 

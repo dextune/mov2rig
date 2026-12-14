@@ -1,5 +1,7 @@
 # Rendering and delivery
 
+In the [agent-first workflow](decisions.md), the agent opens the actual export and compares it with the source before approval. A `checked` status records technical checks only.
+
 When using the individual commands after a shared stage solve, add `--formation` to `viewer.py` so it preserves world placement. The native renderer reads the layout from the motion archives. The [single-command workflow](automation.md) carries the flag through all stages.
 
 ## Choose an output path

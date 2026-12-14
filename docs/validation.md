@@ -1,5 +1,7 @@
 # Motion validation
 
+The [four-performer demo](../README.md) used **GPT Astra 6.3** as the lead agent. MOV2RIG’s [agent-first review process](../references/decisions.md) gives the agent responsibility for selecting motion and inspecting the final animation. The measurements below distinguish automatic estimates from reviewed results.
+
 ## Four-performer recording
 
 The evaluation used one continuous 1406 × 696 recording with audio, 538 frames at 30 fps (17.93 seconds). There were two crossing pairs. The source, validation points, earlier reviewed work and all derived media remain private. The illustrations in the README use fictional performers.

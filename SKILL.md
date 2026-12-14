@@ -5,6 +5,8 @@ description: Extract body motion from a source video, track one or more performe
 
 # MOV2RIG
 
+Follow MOV2RIG’s **agent-first** approach. Let the user’s brief guide your decisions. Inspect the footage, choose the tools, accept or reject proposed corrections and verify the delivered files yourself. The [four-performer demo](README.md) used **GPT Astra 6.3**. Use the same review process with other agents.
+
 Preserve the timing and the visible motion of each performer. Keep a separate track per person and use one frame clock for every output. For a production request, create and reopen the actual deliverables. For a feasibility question, answer within the requested scope.
 
 ## Establish the inputs

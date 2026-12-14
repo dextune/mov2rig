@@ -1,5 +1,7 @@
 # Capture and correction
 
+In the [agent-first workflow](decisions.md), inspect the footage before choosing an estimator. Decide who to track and verify identities on both sides of each crossing. Reuse reliable landmarks when a fresh estimate loses detail.
+
 ## Prepare the pose estimator
 
 Decode the footage and estimate poses locally. Check the available tools first. Install missing packages in an isolated environment. The examples use Linux x86-64, Python 3.12 and FFmpeg with libx264 and AAC. Set `S` to the directory containing `SKILL.md` and `INPUT` to the source video. Run the commands in a separate job directory.
