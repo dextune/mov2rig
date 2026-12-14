@@ -253,4 +253,13 @@ def export(path, out, in_place=False, strict=False, only=None):
             in_place,
         )
     (out / "bvh.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+    import delivery
+
+    delivery.record(
+        out,
+        path,
+        report,
+        dict(format="bvh", only=ids, in_place=in_place, strict=strict),
+        {},
+    )
     return report

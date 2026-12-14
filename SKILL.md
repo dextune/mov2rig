@@ -14,9 +14,17 @@ Preserve the timing and the visible motion of each performer. Keep a separate tr
 3. Inspect a supplied model before choosing a rig. If the user describes a custom character, build it to that brief. Use the procedural robots when the design is open. Default to MP4 for playback and HTML for interactive inspection. Reuse the same solved motion when both are requested.
 4. Set `S` to the absolute directory containing this file and `INPUT` to the absolute source path. Run commands from a fresh job directory outside the skill. The examples use `take` for the processing directory. Preserve the input files and work on copies. Process media locally unless the user authorizes an external service.
 
+## Choose the smallest useful route
+
+Inspect the source, identity cues, cuts, contacts and timing first. Preserve the user's casting and visual choices. Use independent methods when a helper loses detail. Compare movement at normal speed, then scrub difficult intervals and unflagged controls. Keep raw evidence, agent edits, alternatives and accepted revisions separate.
+
+- For an existing 2D pose NPZ and explicit hide/set corrections, use `python "$S/scripts/edits.py" input.npz changes.json result.npz`. The command reopens the new file and preserves untouched samples. Use [capture and correction](references/capture.md) for coordinates. Keep this as a new pose revision. Rebuild dependent rigs before reuse.
+- For an existing motion archive use [source-free replay](references/interchange.md) to convert or retarget. Skip capture entirely.
+- For a new capture, choose anchors, request proposals only where useful and inspect the actual target mesh. Follow [agent review](references/decisions.md) for interval decisions and file approval.
+
 ## Run and compare
 
-Use [Tracking, spatial motion and quality control](references/automation.md) for a continuous shot. Run the complete pipeline or use the stages below to correct an individual problem. After setup, a typical comparison uses one command.
+Use [Tracking, spatial motion and quality control](references/automation.md) for a continuous shot. Use the batch command below for a comparison draft when automatic processing is useful. For interval control, use [staged review](references/decisions.md#inspect-and-choose-intervals). Choose the strongest result after comparing the source and the actual delivery.
 
 ```bash
 python "$S/scripts/run.py" "$INPUT" take --model "$POSE_MODEL" --formation --retry --format both --web web
@@ -62,4 +70,5 @@ Read [Rendering and delivery](references/export.md) for the dependencies, comman
 - **HTML** embeds the animated GLBs and the viewer. Test offline loading, playback speed, seeking back from the last frame, orbit and reset.
 - **MP4** can render the default robots directly via `native.py`. For custom models or a camera that matches the HTML, run `viewer.py` followed by `movie.py`. Use `--layout below --reference source` for robots under the footage. Use `--reference overlay` to include skeletons on the footage. When replacing an existing lower panel, start from the source region so the old panel does not appear twice.
 - Check a short sample and critical poses before rendering the full requested range. Decode the finished file. Compare frame count, beats, track identity, framing and the audio tail against the source. If a check fails, rerun from the first incorrect stage.
+- For runner, replay and BVH outputs, record [the file decision](references/decisions.md#approve-the-inspected-export) after inspection. Treat unreviewed, stale or conflicting results as drafts. Keep reviewer notes private.
 - Deliver the requested files with a brief note on track assignments, model choice and any remaining discrepancies. A single view cannot establish exact 3D coordinates for hidden joints.

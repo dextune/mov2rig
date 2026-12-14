@@ -1,12 +1,12 @@
 # Agent-first motion review
 
-**14 December 2026 · Development plan · Implementation pending**
+**14 December 2026 · P0 and P1 implemented · P2 partially evaluated**
 
 [Decision record](decisions.md) · [Acceptance protocol](verification.md) · [Reviewed code](https://github.com/dextune/mov2rig/tree/0cee46b4deb4e4a4737ffe9b15e00e9bbbfc5e17) · [Earlier plan](../v0.2-v0.3/index.md)
 
 The agent chooses how to interpret the recording, correct motion and approve the result. MOV2RIG supplies observations, alternative solutions, measurements and reliable exports. The user’s explicit choices take priority. A tool earns a default role only when the assisted agent matches or improves on the same agent working independently.
 
-This proposal covers the ten work items in the v0.2 and v0.3 plan. It changes no commands or defaults today. The [validation record](../../validation.md#combined-development-checks) leaves the comparison with an independent agent open.
+The original plan below covers the ten v0.2 and v0.3 work items. See the [operating guide](../../../references/decisions.md) for implemented commands and [evaluation results](../../validation.md#agent-first-evaluation) for limits. Independent direct edits were tested. End-to-end parity remains open.
 
 ## How a job should work
 

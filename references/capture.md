@@ -80,7 +80,7 @@ Run `review.py` after rebuilding the overlay. It groups overlapping gaps by perf
 
 ## Read the data and correct errors
 
-`raw.npz` stores predictions. `pose.npz` stores corrected and smoothed landmarks. In `pose[T,P,33,4]`, the last axis holds x and y in pixels, pelvis-relative depth in estimated meters toward the camera, and confidence. `ids` stores track order, `boxes[T,P,3]` stores center and height, and `source` holds the normalized video's SHA-256. Match these names, axes, units and anatomical sides when using a different estimator. Document any synthesized depth from 2D observations.
+`raw.npz` stores predictions. `pose.npz` stores the selected landmarks. Batch capture smooths them. [Agent review](decisions.md) can leave temporal smoothing as an optional proposal. In `pose[T,P,33,4]`, the last axis holds x and y in pixels, pelvis-relative depth in estimated meters toward the camera, and confidence. `ids` stores track order, `boxes[T,P,3]` stores center and height, and `source` holds the normalized video's SHA-256. Match these names, axes, units and anatomical sides when using a different estimator. Document any synthesized depth from 2D observations.
 
 | Landmarks | Performer's left / right |
 | --- | --- |

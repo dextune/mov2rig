@@ -58,3 +58,9 @@ sheet.jpg
 *.fbx.qa.json
 bvh.json
 delivery.json
+
+# Private agent decisions and delivery receipts
+choices.json
+intent.json
+inspection.json
+verdict.json

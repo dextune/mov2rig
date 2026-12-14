@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import build
+import delivery
 import motion
 import viewer
 from run import adapt, assign
@@ -37,6 +38,7 @@ def render(args):
     if args.mesh_qa and not actors:
         raise ValueError("Mesh checks need a custom actor")
     out = args.out
+    targets = delivery.assets(args)
     out.mkdir(parents=True, exist_ok=False)
     warnings = list(m["warnings"])
     assets = []
@@ -77,6 +79,9 @@ def render(args):
         rate=m["rate"],
     )
     (out / "delivery.json").write_text(json.dumps(report, indent=2))
+    if targets != delivery.assets(args):
+        raise ValueError("Target changed during export")
+    delivery.record(out, args.archive, report, delivery.settings(args), targets)
     print(status, out)
 
 

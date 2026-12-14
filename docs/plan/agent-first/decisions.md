@@ -4,7 +4,7 @@
 
 **14 December 2026 · Design decisions for the next implementation**
 
-The project owner requires assisted work to perform at least as well as the agent working alone. The following decisions explain how to meet that requirement. The observations refer to [revision 0cee46b](https://github.com/dextune/mov2rig/tree/0cee46b4deb4e4a4737ffe9b15e00e9bbbfc5e17). Proposed safeguards still need implementation and testing.
+The project owner requires assisted work to perform at least as well as the agent working alone. The following decisions explain how to meet that requirement. The observations refer to [revision 0cee46b](https://github.com/dextune/mov2rig/tree/0cee46b4deb4e4a4737ffe9b15e00e9bbbfc5e17). The dated implementation entry below tracks the safeguards and their evaluation.
 
 ## Evidence and limits
 
@@ -60,3 +60,13 @@ The historical reviewed job is useful evidence about specific failures. It does 
 ## Maintaining the record
 
 Append a dated decision when changing a default. Identify the decision it supersedes, scope, observed failure or benefit, alternative considered, trade-off, evidence link, responsible reviewer and rollback revision. Preserve prior measurements and distinguish a proposal from an implemented or verified capability. Publish only cleared aggregate evidence.
+
+## D6 · Preserve reviewed work and keep new motion selection optional
+
+**14 December 2026 · Implemented controls · No new motion default**
+
+The [evaluation](../../validation.md#agent-first-evaluation) exposed two distinct risks. Returning to an old track can omit a new edit. Starting from unfiltered observations can introduce several spurious crossings. Always choosing the newest pose, always choosing the reference and always disabling filtering would each lose useful evidence.
+
+The runner now retains both revisions on an edit conflict and surfaces the affected joints. An agent can bring an existing solution, decline changes or accept bounded intervals. Export inspection is bound to the actual files and kept separate from motion quality. The CLI still offers batch processing. Default promotion remains on hold because the independent editing trial only establishes exact data handling on those fixtures. It provides no evidence of faster end-to-end dance work.
+
+Keep [the pre-change revision](https://github.com/dextune/mov2rig/tree/782d09f14b286c83f056f3b62a628761ae3551bb) available for reproduction. Roll back a failing helper by omitting it and restoring the untouched parent job, preserving later edits for review. Use a separate checkout for older readers. Revisit the decision after independent held-out recordings, blinded visual review and comparable end-to-end resource measurements.

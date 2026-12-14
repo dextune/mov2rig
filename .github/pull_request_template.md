@@ -2,6 +2,10 @@
 
 Describe the behavior, test commands and results. Use synthetic examples or cleared media.
 
+## Agent decisions and evidence
+
+For a motion or delivery change, list the affected stage, bypass route, protected edits, rejected proposals and stale approval tests. For a default change include [paired results](https://github.com/dextune/mov2rig/blob/main/docs/plan/agent-first/verification.md), timing, fallback counts, limitations and the rollback revision. Link the decision and explain why the chosen behavior is preferable. Keep unverified paths optional.
+
 ## Licensing impact
 
 Choose one.

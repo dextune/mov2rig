@@ -92,7 +92,7 @@ async function main(){
  const track=get('track'), frame=get('frame'), rail=get('rail'), marker=document.createElement('i');
  const joints=['nose','left eye inner','left eye','left eye outer','right eye inner','right eye','right eye outer','left ear','right ear','mouth left','mouth right'];
  for(const part of ['shoulder','elbow','wrist','little finger','index','thumb','hip','knee','ankle','heel','toe'])joints.push('left '+part,'right '+part);
- const color={edited:'#68bcff',interpolated:'#ffbd61',fallback:'#b697ff'};
+ const color={'edit conflict':'#ff4242','rig accept':'#5de7ad','pose accept':'#5de7ad','pose protect':'#68bcff','rig protect':'#68bcff',edited:'#68bcff',interpolated:'#ffbd61',fallback:'#b697ff'};
  let review, issues=[];
  function readFrame(f){
   if(!review)return;
@@ -104,7 +104,8 @@ async function main(){
    if(k>=0)notes.get(state).add(joints[k]);
   }
   const words=[...notes].map(([state,labels])=>state+' '+[...labels].join(', '));
-  get('decision').textContent='Pose '+review.pose+' · Rig '+review.rig+' · '+(words.join(' / ')||'Observed');
+  const sourceLabel=value=>value==='approved'?'reference':value;
+  get('decision').textContent='Pose '+sourceLabel(review.pose)+' · Rig '+sourceLabel(review.rig)+' · '+(words.join(' / ')||'Observed');
  }
  function selectTrack(){
   review=data.timeline[track.value];

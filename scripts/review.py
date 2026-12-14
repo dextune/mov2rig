@@ -51,7 +51,12 @@ def packet(args):
         raise ValueError("Changed candidate archive")
     baseline = read_pose(args.baseline, m, ids)[0] if args.baseline else None
     tasks = []
+    conflicts = set()
     for j, name in enumerate(ids):
+        conflicts.update(
+            (j, c["frame"], c["frame"])
+            for c in report["tracks"][name].get("conflicts", [])
+        )
         events = {
             (a, b)
             for a, b, state, _ in review[name]["events"]
@@ -81,12 +86,22 @@ def packet(args):
         "Candidate front",
         "Candidate side",
     ]
+    if report.get("agent_mode"):
+        labels[-2:] = ["Rig proposal front", "Rig proposal side"]
     result = {}
     raw = cv2.VideoCapture(str(job / "source.mp4"))
     rigs = {}
     try:
-        for j, a, b in sorted(tasks, key=lambda x: x[1])[: args.limit]:
+        for j, a, b in sorted(
+            set(tasks) | conflicts, key=lambda x: (x not in conflicts, x[1], x)
+        )[: args.limit]:
             name = ids[j]
+            if j not in rigs and report.get("agent_mode"):
+                file = job / (name + ".proposal.npz")
+                if digest(file) != report["tracks"][name]["rig_proposal_hash"]:
+                    raise ValueError("Changed rig proposal")
+                with np.load(file, allow_pickle=False) as archive:
+                    rigs[j] = dict(archive)
             if j not in rigs:
                 rigs[j] = solve(
                     proposal[:, j],
@@ -96,7 +111,9 @@ def packet(args):
                     spatial=report["formation"],
                 )
             rig = rigs[j]
-            frames = sorted({a, (a + b) // 2, b})
+            frames = sorted(
+                {max(0, a - 1), a, (a + b) // 2, b, min(m["frames"] - 1, b + 1)}
+            )
             sheet = np.full((len(frames) * size, 6 * size, 3), 24, dtype=np.uint8)
             for r, f in enumerate(frames):
                 raw.set(cv2.CAP_PROP_POS_FRAMES, f)

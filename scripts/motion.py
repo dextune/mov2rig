@@ -214,7 +214,7 @@ def check_review(issues, n):
     require(isinstance(issues, dict), "Invalid review")
     for joint, intervals in issues.items():
         require(
-            joint in ("identity", "missed")
+            joint in ("identity", "missed", "conflict")
             or (joint.isdecimal() and 0 <= int(joint) < 33),
             "Invalid review joint",
         )
@@ -243,7 +243,7 @@ def read(path, strict=False):
             require(
                 is_hash(entry["rig_hash"])
                 and all(
-                    entry["provenance"][k] in ("approved", "automatic")
+                    entry["provenance"][k] in ("approved", "automatic", "supplied")
                     for k in ("pose", "rig")
                 ),
                 "Invalid provenance",
@@ -431,13 +431,21 @@ def pack(job, out, strict=False, model=None):
             lineage["pose"] == detail["selected"]
             and lineage["rig"] == detail["solve"]
             and all(
-                k in ("approved", "automatic")
+                k in ("approved", "automatic", "supplied")
                 for k in (lineage["pose"], lineage["rig"])
             )
             and all(re.fullmatch("[A-Za-z0-9_-]+", k) for k in lineage["accepted"]),
             "Inconsistent selection",
         )
         issues = dict(detail.get("review", {}))
+        if detail.get("conflicts") or detail.get("choice_conflicts"):
+            issues["conflict"] = [
+                [c["frame"], c["frame"]] for c in detail.get("conflicts", [])
+            ]
+            issues["conflict"].extend(
+                [a, b] for a, b, _ in detail.get("choice_conflicts", [])
+            )
+            require(report["status"] == "review", "Unresolved edit conflicts")
         if detail.get("identity"):
             issues["identity"] = detail["identity"]
         missed = (

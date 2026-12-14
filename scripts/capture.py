@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 from scipy.ndimage import gaussian_filter1d as smooth
 from source import load, digest
+from edits import apply
 
 
 def crops(path, m):
@@ -20,9 +21,17 @@ def crops(path, m):
     ):
         raise ValueError("Use unique short ASCII track names starting with a letter.")
     keys = {k.lower() for k in anchors}
-    if keys & {"source", "take", "pose", "overlay", "raw", "candidate", "retry"} or len(
-        keys
-    ) != len(anchors):
+    if keys & {
+        "source",
+        "take",
+        "pose",
+        "overlay",
+        "raw",
+        "candidate",
+        "retry",
+        "observed",
+        "input-pose",
+    } or len(keys) != len(anchors):
         raise ValueError("Reserved or repeated track names. Use A, B, C, D.")
     boxes = []
     for k, rows in anchors.items():
@@ -168,24 +177,12 @@ def run(args):
         )
     if not np.isfinite(raw).all():
         raise ValueError("Nonfinite landmark data")
-    clean = raw.copy()
-    if args.edits:
-        edits = json.loads(Path(args.edits).read_text())
-        for who, lo, hi in edits.get("hide", []):
-            if not 0 <= lo <= hi < n:
-                raise ValueError("Invalid occlusion")
-            clean[lo : hi + 1, ids.index(who), :, 3] = 0
-        for who, i, k, x, y, z in edits.get("set", []):
-            if not (
-                0 <= i < n
-                and 0 <= k < 33
-                and 0 <= x < m["width"]
-                and 0 <= y < m["height"]
-                and np.isfinite(z)
-                and abs(z) <= np.finfo(np.float32).max
-            ):
-                raise ValueError("Invalid correction")
-            clean[i, ids.index(who), k] = [x, y, z, 1]
+    edits = json.loads(Path(args.edits).read_text()) if args.edits else {}
+    clean, _ = apply(raw, ids, edits, m["width"], m["height"])
+    if getattr(args, "agent", False):
+        np.savez_compressed(
+            job / "observed.npz", pose=clean, ids=ids, boxes=boxes, source=m["sha256"]
+        )
     issues = {}
     for j, name in enumerate(ids):
         r = clean[:, j]
@@ -202,7 +199,7 @@ def run(args):
                 & (data[:, 1] < m["height"])
             )
             step = np.linalg.norm(np.diff(data[:, :2], axis=0), axis=1) / q[1:]
-            if n >= 3:
+            if n >= 3 and not getattr(args, "agent", False):
                 snap = np.linalg.norm(data[2:, :2] - data[:-2, :2], axis=1) / q[1:-1]
                 v[1:-1] &= ~(
                     (step[1:] > 0.14 * 30 / f)
@@ -226,11 +223,13 @@ def run(args):
                     if d < 2
                     else 0.053
                 )
-                r[:, k, d] = smooth(data[:, d], max(0.38, sigma * f), mode="nearest")
+                r[:, k, d] = (
+                    data[:, d]
+                    if getattr(args, "agent", False)
+                    else smooth(data[:, d], max(0.38, sigma * f), mode="nearest")
+                )
         issues[name] = log
-    if args.edits:
-        for who, i, k, x, y, z in edits.get("set", []):
-            clean[i, ids.index(who), k] = [x, y, z, 1]
+    clean, _ = apply(clean, ids, edits, m["width"], m["height"])
     np.savez_compressed(
         job / "pose.npz", pose=clean, ids=ids, boxes=boxes, source=m["sha256"]
     )

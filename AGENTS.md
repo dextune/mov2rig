@@ -1,5 +1,13 @@
 # Contributing to MOV2RIG
 
+## Preserve agent decisions
+
+Read the [design decisions](docs/plan/agent-first/decisions.md) before changing motion selection or approval. Preserve explicit instructions, reviewed inputs and the independent agent route. Keep helpers individually usable. Record every competing revision and surface conflicts before delivery. Never infer visual approval from technical status or propagate approval after editing.
+
+For a new default, run the [paired protocol](docs/plan/agent-first/verification.md). Compare the same agent independently and with help. Report outcomes before fallback, selected results, time, resource coverage and visible defects separately. Keep unproven helpers optional. Document the decision, alternatives, supporting evidence and rollback revision. Never commit reviewer notes or private inputs.
+
+## Licensing and distribution
+
 Read the [licensing guide](docs/licensing.md) before adding a feature, dependency, model, asset or export path. Follow the [implementation plan](docs/plan/licensing.md) when changing how releases are built. Apply the same checks to direct commits and pull requests.
 
 1. List what the change reads, executes, downloads, bundles and exports. Trace dependencies inside wheels, installers, browser bundles and model archives. An optional feature may still ship code or assets.

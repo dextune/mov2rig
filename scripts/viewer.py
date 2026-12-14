@@ -52,6 +52,16 @@ def timeline(job, m, names):
         for reason in detail.get("reasons", []):
             if reason in ("reference check", "joint divergence", "unresolved"):
                 add([[0, m["frames"] - 1]], reason)
+        for a, b, _ in detail.get("choice_conflicts", []):
+            add([[a, b]], "edit conflict")
+        for conflict in detail.get("conflicts", []):
+            f = conflict["frame"]
+            add([[f, f]], "edit conflict", conflict["joint"])
+        for stage in ("pose", "rig"):
+            info = detail.get(stage + "_choice", {})
+            add(info.get("changed", []), stage + " proposal")
+            for a, b, action in info.get("events", []):
+                add([[a, b]], stage + " " + action)
         if not fallback:
             for f, k in detail.get("edited", []):
                 add([[f, f]], "edited", k)
@@ -82,8 +92,8 @@ def timeline(job, m, names):
                     add(intervals, field)
         result[name] = dict(
             events=sorted(events),
-            pose="approved" if fallback else "automatic",
-            rig="approved" if detail["solve"] == "approved" else "automatic",
+            pose=detail["selected"],
+            rig=detail["solve"],
         )
     return result
 

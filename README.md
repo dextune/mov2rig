@@ -28,6 +28,14 @@ Give the agent the entire repository, including [SKILL.md](SKILL.md), scripts, a
 
 > Track the four dancers in this clip through both crossings. Give each one a different colored robot and keep them together on one stage. Show the footage above the robots, preserve the music and export both an MP4 and an offline HTML viewer. Flag any frames I should inspect.
 
+### Keep the agent in control
+
+Start by identifying crossings, intentional contacts and fast gestures. The agent can use individual tools, bring corrected poses with `--pose`, or retain a solved track with `--rig-input`. The [review guide](references/decisions.md) explains how to compare proposals and approve the exact files after inspection.
+
+- Use `--agent --format qa` for a staged review. The initial detector landmarks may be noisy. Optional changes stay separate until selected by actor, stage and interval. The standard batch example below still applies automatic processing.
+- When a reference fallback conflicts with an edit, inspect both versions. Resume an edited, exported or agent job with `--resume --fork NEW_JOB` to preserve its parent.
+- A `checked` export starts **pending agent review**. Use `delivery.py OUTPUT --origin JOB --require-approved` to verify the recorded decision. Keep inspection files private.
+
 ## Quick start
 
 The example uses Linux x86-64, Python 3.12, FFmpeg with libx264 and AAC, ffprobe, Node.js and npm. The built-in robot MP4 renderer needs OpenGL 3.3 with EGL. The offline viewer needs a WebGL2 browser.
@@ -158,4 +166,4 @@ Read the [licensing guide](docs/licensing.md) for paid apps, exports and redistr
 
 The [v0.2 and v0.3 plan](docs/plan/v0.2-v0.3/index.md) covers motion quality, reusable animation, BVH and optional FBX export. It includes a [dependency review](docs/plan/v0.2-v0.3/dependencies.md) and [acceptance tests](docs/plan/v0.2-v0.3/verification.md). See the [implementation results and remaining limits](docs/validation.md#combined-development-checks) before evaluating an export.
 
-The [agent-first improvement plan](docs/plan/agent-first/index.md) proposes safeguards for manual edits and final review. Read the [decision record](docs/plan/agent-first/decisions.md) for the evidence and trade-offs, and the [evaluation protocol](docs/plan/agent-first/verification.md) for comparisons with an agent working independently.
+The [agent-first improvement plan](docs/plan/agent-first/index.md) tracks the implemented safeguards and remaining [comparison limits](docs/validation.md#agent-first-evaluation). Read the [decision record](docs/plan/agent-first/decisions.md) for the evidence and trade-offs, and the [evaluation protocol](docs/plan/agent-first/verification.md) for comparisons with an agent working independently.

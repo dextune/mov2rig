@@ -2,7 +2,7 @@
 
 [Improvement plan](index.md) · [Decision record](decisions.md) · [Existing test requirements](../v0.2-v0.3/verification.md)
 
-The wrist probe below reproduces current behavior. The remaining checks are proposed acceptance criteria. No controlled agent-alone comparison has passed yet.
+The wrist probe below reproduces current behavior. The remaining checks are acceptance criteria. See [current results](../../validation.md#agent-first-evaluation). No controlled agent-alone comparison has passed yet.
 
 ## Wrist selection reproducer
 
@@ -38,7 +38,7 @@ PY
 
 Observed output, in source pixels, was `alone automatic 10.0` and `compared approved 0.0`. Here `alone` means selection without a reference. Neither run measures agent performance. The injected change tests preservation, with no claim that moving the wrist improves accuracy.
 
-Add a permanent regression test to [test_selection.py](../../../tests/test_selection.py). Assert the edited coordinate survives exactly or an explicit conflict blocks approval and identifies A, frame 90, joint 15 and both revisions. Confirm the reference hash never changes. Test again through capture, resume, retry, refinement, missing labels and a rejected proposal. Include an unedited high-confidence detector point as a control.
+The [permanent regressions](../../../tests/test_agent.py) now exercise this case. Assert the edited coordinate survives exactly or an explicit conflict blocks approval and identifies A, frame 90, joint 15 and both revisions. Confirm the reference hash never changes. Test again through capture, resume, retry, refinement, missing labels and a rejected proposal. Include an unedited high-confidence detector point as a control.
 
 ## Paired evaluation before changing a default
 

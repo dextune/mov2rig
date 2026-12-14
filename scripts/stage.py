@@ -54,7 +54,7 @@ def airborne(p, height, rate):
     return smooth(z.clip(0, 0.65), rate, 0.03)
 
 
-def paths(pose, boxes, rate):
+def paths(pose, boxes, rate, separate=True):
     # Use common image scale for lateral blocking. Blend apparent standing size
     # with a lower-envelope floor estimate so a jump does not move the dancer away.
     pelvic = pose[:, :, 23:25, :2].mean(2)
@@ -69,6 +69,9 @@ def paths(pose, boxes, rate):
     size = median_filter(height, size=(2 * round(0.22 * rate) + 1, 1), mode="nearest")
     depth = 2.95 * np.log(size / ref) + 3.0 * (floor - np.median(floor)) / ref
     depth = smooth(np.clip(depth, -2.5, 2.5), rate, 0.32)
+    if not separate:
+        depth -= 0.5 * (depth.max() + depth.min())
+        return np.stack((x, depth), axis=-1)
     # Separate coincident bodies in depth. Determine front/back once for each
     # crossing, including intervals where detections collapse to one person.
     for i, j in itertools.combinations(range(x.shape[1]), 2):

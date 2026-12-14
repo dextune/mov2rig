@@ -4,6 +4,10 @@ Use this path for a continuous shot with one to four visible performers. Keep th
 
 For local comparison packets, identity audits, motion archives, editing, source-free playback, advanced mapping and BVH or FBX delivery, follow [Review, edit and reuse motion](interchange.md). Keep `--refine` opt-in. Never count an automatic fallback as an accuracy improvement.
 
+## Choose a route
+
+Use [agent review](decisions.md) to protect edits, retain supplied tracks and select pose and rig proposals by interval. The following commands describe the automatic batch path. Keep an independent solution when it better matches the source.
+
 ## Run one take
 
 Follow the [capture setup](capture.md) for Python, FFmpeg and the MediaPipe 0.10.21 wheel. Install the renderer dependencies in the [export guide](export.md). Set `S` to the directory containing the instructions, `INPUT` to the video and `POSE_MODEL` to the local wheel.
@@ -57,10 +61,10 @@ python "$S/scripts/run.py" "$INPUT" comparison --model "$POSE_MODEL" \
 
 ## Resume and deliver
 
-Use a new export path on every revision. Reuse only the original raw inference with the same video, frame rate and anchors. Omit `--mirror` and `--detector` when resuming. Reapply the baseline and check points on every comparison.
+Use a new export path on every revision. Use `--fork NEW_JOB` to preserve a completed export, active edits or an agent job. Reapply the baseline and any rig inputs. Use the full replacement edit list when revising previous changes. Reuse only the original raw inference with the same video, frame rate and anchors. Omit `--mirror` and `--detector` when resuming. Reapply the baseline and check points on every comparison.
 
 ```bash
-python "$S/scripts/run.py" "$INPUT" take --resume --edits edits.json \
+python "$S/scripts/run.py" "$INPUT" take --resume --fork take-02 --edits edits.json \
   --formation --format html --web web --out revision-02
 ```
 

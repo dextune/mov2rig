@@ -2,6 +2,10 @@
 
 Run these examples outside the checkout with `S` set to its absolute path. Follow [setup](../README.md#quick-start) first. Use fresh directories for every revision. Keep source jobs, review sheets, models and motion archives private unless cleared for distribution.
 
+## Choose what to reuse
+
+For a validated archive, go directly to [export](#export-selected-motion). For supplied pose or rig arrays and local approval records, follow [agent review](decisions.md). The batch example below is optional. After export, pass the archive directory as `--origin` for replay and BVH inspection. Editing a revision never transfers a previous verdict.
+
 ## Review the source job
 
 ```bash

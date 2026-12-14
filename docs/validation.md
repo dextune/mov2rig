@@ -83,3 +83,34 @@ MOV2RIG_TEST_BLENDER=1 python -m unittest discover -s tests -v
 ```
 
 The implementation run passed 49 tests with Blender enabled. The regular command skips the two optional Blender tests. Preserve the previous job or return to the [pre-implementation revision](https://github.com/dextune/mov2rig/tree/9d030d31c85e0a94b654929bd1d28b376fffb30b) when comparing behavior. Run new revisions in separate directories.
+
+## Agent-first evaluation
+
+**14 December 2026 · [Review guide](../references/decisions.md) · [Decision](plan/agent-first/decisions.md#d6--preserve-reviewed-work-and-keep-new-motion-selection-optional)**
+
+### What was measured
+
+| Case | Observation | Decision |
+| --- | --- | --- |
+| Edit conflict | A synthetic fixture and a copy of the four-performer job both exercised a 10 px change at A's left wrist, frame 90. With the reference selected, the candidate retained the change and QA exposed the two values. The offline viewer identified the conflict at frame 90. | Keep conflict reporting. Withhold delivery approval until resolved. |
+| Proposal isolation | On the 538-frame job, generating a smoothing proposal without accepting it left the selected poses and all four sets of transforms identical to the unfiltered control. An experiment accepting smoothing across the shot retained the explicit wrist coordinate. | Keep interval choices optional. |
+| Order changes on that edited trial | Unfiltered observations changed order at 89, 90, 96, 100, 106 and 108. Applying the smoothing proposal across the shot gave 95 and 105. The reviewed animation changed order at 90 and 103. | Neither estimate met the earlier one-frame target. Keep both as review material. |
+| Existing 2D work | Reimporting the selected 33-landmark poses with the same source and stage settings reproduced the poses and all 29 part transforms per actor without running a detector. | Allow direct input on matching jobs. |
+| Existing 3D work | The saved reviewed viewer supplied 29 world-transform arrays for each of four performers. All 116 arrays matched the supplied values across 538 frames after selection and packing. The selected stage retained the 90 and 103 crossings. | Count as preservation. The original reviewed pose archive was unavailable, so the supplied rigs retained a 2D evidence warning. |
+| File inspection | A draft MP4 decoded all 538 frames. Chromium sought the wrist conflict and the supplied track. A separate offline synthetic viewer received a local test verdict. A short fresh run declined proposals and exercised HTML, MP4, BVH and source-free replay. | Keep inspection separate from internal QA. No private dance draft received approval. |
+
+### Independent editing trial
+
+Three pairs of fresh Astra 6.3 low agent contexts received equivalent copies of synthetic 120-frame, three-actor arrays and explicit corrections. Actor order was B, A, C. Each case had two inclusive occlusions and four point assignments, including a hidden point that becomes visible, a first-frame correction and a last-frame correction. One side used Python and NumPy independently. The other could use the repository. A third assisted assignment reported a path problem and was repeated with an absolute path. The discarded output was also correct.
+
+An independent array check applied the stated visibility and coordinate rules to each input. All three pairs matched the expected keys, shapes, dtypes and array bytes, including untouched samples. NPZ compression differed. The observed median time from dispatch preparation to file creation was approximately 19.7 seconds independently and 22.9 seconds in the assisted contexts. These times include scheduling and exclude subsequent inspection. Individual agent tool use was not instrumented. This is a workflow comparison on a small edit task. It cannot isolate script runtime or establish a speed benefit.
+
+**Promotion remains on hold.** The original dance recording is a regression case. No independent held-out video set, complete paired time and memory measurements, or blind assessment of newly extracted dance motion was available for this evaluation. Run the [paired protocol](plan/agent-first/verification.md) before promoting a motion-changing helper. Retain independent agent work when it performs better.
+
+### Reproduction and distribution
+
+Use the [wrist reproducer](plan/agent-first/verification.md#wrist-selection-reproducer) on the historical revision. Run the current [agent regressions](../tests/test_agent.py) with the suite above. For a private recording, preserve the original job, use `run.py` with `--agent --resume --fork` and compare selected arrays before and after each interval decision. Use `review.py --packet` to inspect nearby frames. Reopen exports and run `delivery.py` with the matching origin and target files.
+
+The changes use existing local dependencies. No new weights, assets, services or Blender imports were introduced. HTML retained the project and Three.js notices. The fresh fixture excluded reviewer notes from the viewer, output QA and portable manifest. Keep inspection receipts, decisions, model inputs, recordings and generated media local.
+
+The implementation run passed all 61 tests with Blender enabled, including 12 agent review regressions. The standard command skips the two Blender integration tests.
