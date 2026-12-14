@@ -2,7 +2,9 @@
 
 Turn a video of **one to four performers** into 3D character animation. MOV2RIG tracks each person, transfers their motion to a robot or a custom character, and exports a synchronized **MP4** or an **offline HTML viewer**. Run it locally with an AI agent or from the command line.
 
-[Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation)
+[Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
+
+**Commercial use** is permitted for the [MIT core](LICENSE) and the [GPL-3.0-or-later Blender adapter](scripts/retarget.py) under their respective terms. Check [asset exclusions and model terms](docs/licensing.md) before publishing or redistributing a result.
 
 ![Four fictional dancers with color-coded skeletons above their matching robots A, B, C and D](docs/screenshots/four-robots.jpg)
 
@@ -30,7 +32,7 @@ Give the agent the entire repository, including [SKILL.md](SKILL.md), scripts, a
 
 The example uses Linux x86-64, Python 3.12, FFmpeg with libx264 and AAC, ffprobe, Node.js and npm. The built-in robot MP4 renderer needs OpenGL 3.3 with EGL. The offline viewer needs a WebGL2 browser.
 
-Start in a working folder containing `dance.mp4`. Keep the source, dependencies and output outside the cloned repository.
+Start in a working folder containing `dance.mp4`. Keep the source, dependencies and output outside the cloned repository. Review the [artwork exclusions](docs/licensing.md) before sharing renders of the demo robots.
 
 ```bash
 git clone https://github.com/dextune/mov2rig.git
@@ -116,3 +118,16 @@ Run the regression suite from the same working folder.
 ```bash
 python -m unittest discover -s "$S/tests" -v
 ```
+
+## Licensing
+
+| Component | Terms |
+| --- | --- |
+| Original core, viewer code, tests and documentation | [MIT](LICENSE). Include the copyright and permission notice in all copies or substantial portions of the software. |
+| [Blender adapter](scripts/retarget.py) | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). Preserve its license and provide the applicable source when redistributing it. |
+| Screenshots, icon and robot artwork | Separate review. No reuse grant for these assets under the code licenses. |
+| Third-party tools, model weights and user media | Check the [component inventory](THIRD_PARTY_NOTICES.md) and the terms for the files you use. |
+
+Credit in an app or video is welcome and optional. Suggested wording is “Motion capture powered by [MOV2RIG](https://github.com/dextune/mov2rig).” Keep required software notices when sharing code or an offline viewer.
+
+Read the [licensing guide](docs/licensing.md) for paid apps, exports and redistribution. Contributors should follow the [change checklist](AGENTS.md) and [release plan](docs/plan/licensing.md).

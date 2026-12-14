@@ -1,3 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 DEXTUNE
+#
+# This Blender adapter is free software. You may redistribute it and/or
+# modify it under the GNU General Public License as published by the Free
+# Software Foundation, either version 3 or (at your option) any later version.
+# It comes without any warranty, including merchantability or fitness for a
+# particular purpose. See ../LICENSES/GPL-3.0-or-later.txt for the full terms.
+
 """Blender background adapter for a simple, weighted humanoid. Inspect before baking."""
 
 import argparse

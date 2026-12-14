@@ -1,0 +1,35 @@
+# Third-party components and notices
+
+This is the dependency inventory for the source workflow. The exact binaries, transitive libraries and weights vary by installation. Prepare the notices and license texts for the actual release before redistributing any of them. The [project licensing guide](docs/licensing.md) covers MOV2RIG's own files.
+
+## Content included in exports
+
+- **[Three.js](https://github.com/mrdoob/three.js), including GLTFLoader and OrbitControls.** The documented build uses `three@0.173.0` under MIT. [viewer.py](scripts/viewer.py) reads the installed `three/LICENSE` and embeds its full notice in the HTML. Keep that notice, the MOV2RIG viewer notice and applicable notices from bundled modules after minification. Review the resolved bundle when upgrading.
+- **Media and characters.** A viewer can embed GLB files, textures, audio and the reference clip. An MP4 can include both the recording and its soundtrack. Check permission for each delivery format. The software licenses do not cover third-party content.
+
+## Model files
+
+The documented setup downloads the [MediaPipe 0.10.21 wheel](https://pypi.org/project/mediapipe/0.10.21/) separately. The [MediaPipe project](https://github.com/google-ai-edge/mediapipe) uses Apache-2.0. Record the wheel platform, digest and extracted file digests before clearing a specific package.
+
+| File inside the wheel | Used by | Evidence still needed for a release |
+| --- | --- | --- |
+| `mediapipe/modules/pose_detection/pose_detection.tflite` | [detect.py](scripts/detect.py) | Verify the detector's exact distribution, terms and notices independently. |
+| `mediapipe/modules/pose_landmark/pose_landmark_full.tflite` | [capture.py](scripts/capture.py) | Match the artifact to the [BlazePose GHUM 3D model card](https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf) and confirm the applicable terms. |
+
+The model card identifies Apache-2.0. A model family name alone cannot establish which binary a user selected. Review replacement files supplied through `--model`, `--detector` or `MOV2RIG_MODEL` separately. Do not bundle unverified weights. When redistributing Apache-2.0 material, follow [section 4](https://www.apache.org/licenses/LICENSE-2.0), including license delivery, change notices, retained attributions and relevant NOTICE content where applicable.
+
+## Installed tools and libraries
+
+| Stage | Components | What to check |
+| --- | --- | --- |
+| Numerical processing | [Python](https://docs.python.org/3/license.html), [NumPy](https://numpy.org/doc/stable/license.html), [SciPy](https://scipy.org/) | Resolve actual versions and bundled numerical libraries. Retain wheel license files for binary distributions. |
+| Capture | [opencv-python-headless](https://pypi.org/project/opencv-python-headless/), [ai-edge-litert](https://pypi.org/project/ai-edge-litert/) | Inspect wheel contents, runtime and codec notices in addition to package metadata. |
+| Robot rendering | [ModernGL](https://github.com/moderngl/moderngl), glcontext, OpenGL and EGL providers | Check the installed native libraries and drivers before including them in a container. |
+| Media processing | [FFmpeg and ffprobe](https://ffmpeg.org/legal.html) | Record build configuration and enabled codecs. [native.py](scripts/native.py) uses libx264. Check GPL obligations if distributing that build. |
+| Custom characters | [Blender](https://www.blender.org/about/license/) 4.3, bpy and mathutils | Installed separately. The [adapter](scripts/retarget.py) has its own [GPL terms](LICENSES/GPL-3.0-or-later.txt). Check add-ons and bundled components independently. |
+| Viewer build | [Node.js](https://nodejs.org/), [npm](https://www.npmjs.com/), [esbuild](https://github.com/evanw/esbuild) 0.25.0 | Distinguish build dependencies from code copied to HTML. Inspect the final bundle and any installer. |
+| Browser recording | [Playwright](https://github.com/microsoft/playwright-python), [Chromium](https://www.chromium.org/) | Record the browser revision, executable source and third-party notices if packaging a browser. |
+
+## Update this inventory
+
+For every addition or upgrade, identify the feature, version or commit, source, terms, integration method and affected artifacts. Record separate decisions for commercial use, redistribution and outputs. Use the [release plan](docs/plan/licensing.md) for evidence requirements. Preserve all applicable upstream notices alongside this summary.
