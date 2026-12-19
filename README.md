@@ -20,6 +20,8 @@ Both illustrations use AI-generated fictional dancers. The robots, timeline and 
 
 | Feature | How it works |
 | --- | --- |
+| [Gesture review](references/performance.md) | Compare lifts, reaches, claps, kicks, jumps and turns against source timing. Preview the character at those frames before a full render. |
+| Fixed proportions | An optional upper-body solve coordinates the chest, shoulders and elbows. Check the result against the character's rest dimensions, including the first frame. |
 | Multi-person tracking | MOV2RIG estimates the cast size, assigns IDs from left to right in the first clear frame and follows 33 landmarks per person through the shot. |
 | Shared stage | `--formation` preserves changes in floor position and relative order, estimates depth, follows turns and detects airborne intervals. Omit it for fixed lanes. |
 | Motion correction | The solver tests corrections for sudden twists, arms passing through the torso or head, and sliding feet. It adjusts the knees when locking a foot and rechecks each correction. |
@@ -37,6 +39,7 @@ Give the agent the entire repository, including [SKILL.md](SKILL.md), scripts, a
 Start by identifying crossings, intentional contacts and fast gestures. The agent can use individual tools, bring corrected poses with `--pose`, or retain a solved track with `--rig-input`. The [review guide](references/decisions.md) explains how to compare proposals and approve the exact files after inspection.
 
 - Use `--agent --format qa` for a staged review. The initial detector landmarks may be noisy. Optional changes stay separate until selected by actor, stage and interval. The standard batch example below still applies automatic processing.
+- For fast gestures or a character with short arms, try [the performance review](#review-fast-gestures) before rendering. The agent can keep its own solution at every stage.
 - When a reference fallback conflicts with an edit, inspect both versions. Resume an edited, exported or agent job with `--resume --fork NEW_JOB` to preserve its parent.
 - A `checked` export starts **pending agent review**. Use `delivery.py OUTPUT --origin JOB --require-approved` to verify the recorded decision. Keep inspection files private.
 
@@ -121,6 +124,19 @@ Read `take/qa.json` before sharing a render. It records which motion each perfor
 | `checked` | Writes `motion.mp4` or `motion.html` for the requested formats. Without a baseline, this means the internal checks passed. |
 | `review` | Writes drafts named `review.mp4` or `review.html`. Add `--strict` to stop before rendering when warnings remain. |
 | `rejected` | Blocks export if the final motion regresses against the reviewed rig. |
+
+### Review fast gestures
+
+Using the quick start environment, make a separate draft and inspect the proposed motion on the built-in characters.
+
+```bash
+python "$S/scripts/run.py" dance.mp4 draft --agent --performance --retry --format qa
+python "$S/scripts/preview.py" draft --native --proposal --out samples
+```
+
+Compare the source and character in `samples/`. For short synchronized movies, add `--kinds contact reach --clips --padding 6` and choose a fresh output directory. Read `tracks.A.performance` in `draft/qa.json` for missed events, extra lifts, timing offsets and body checks. The selected motion stays unchanged until the agent accepts intervals. Inspect a custom mesh through its own viewer or renderer. The [guide](references/performance.md) covers contact annotations, model dimensions and interval decisions.
+
+In a [two-character replay](docs/validation.md#two-character-gesture-review), the first proposal reproduced five of eight reviewed claps. After the agent checked hidden wrists and corrected the source landmarks and contact intervals, it reproduced all eight while preserving the original proportions. This was one recording with a custom character adapter. The new tools remain optional.
 
 ### Compare with an approved take
 

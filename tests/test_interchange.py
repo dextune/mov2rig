@@ -48,7 +48,7 @@ def fixture(job, ids=("A",), rate="30000/1001", n=31):
     keys = solve.solve(pose, boxes, float(Fraction(rate)), False, spatial=True)
     # Asymmetric actor and a full turn with translation. Keep endpoints equal
     # in root space, so loop seams and handedness can be measured independently.
-    spin = Rotation.from_euler("Y", np.linspace(0, 360, n), degrees=True)
+    spin = Rotation.from_euler("Y", np.linspace(0, 360, n)[:, None], degrees=True)
     for name in ("arm1", "fore1", "hand1"):
         keys[name][:, 0] += 0.025
     for i, name in enumerate(ids):

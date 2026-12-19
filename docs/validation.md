@@ -116,3 +116,38 @@ Use the [wrist reproducer](plan/agent-first/verification.md#wrist-selection-repr
 The changes use existing local dependencies. No new weights, assets, services or Blender imports were introduced. HTML retained the project and Three.js notices. The fresh fixture excluded reviewer notes from the viewer, output QA and portable manifest. Keep inspection receipts, decisions, model inputs, recordings and generated media local.
 
 The implementation run passed all 61 tests with Blender enabled, including 12 agent review regressions. The standard command skips the two Blender integration tests.
+
+## Two-character gesture review
+
+**19 December 2026.** A development replay used one private recording with two performers, 612 frames at 30 fps (20.4 s). The comparison used an earlier reviewed animation (V4) of the same recording. The agent knew this reference during development. This exercise measures reproduction on one shot. It does not establish the result of an independent paired trial.
+
+### Fresh capture and target results
+
+The replay kept the cast framing, the two short-limbed character designs and the stage. It decoded the original again, ran fresh landmark inference with mirrored crops, and used additional views on the full shot through the crop helper. A private adapter mapped the solve to the characters' leg lengths, rest dimensions and camera. The first proposal used the [common solver](../scripts/performance.py) with inferred contacts. For the reviewed version the agent inspected the source, corrected occluded landmarks, marked contact intervals and adjusted jump and kick timing. The adapter used no earlier animation track as a motion input. The previous tracks were read for measurement only.
+
+| Measure | Reviewed V4 | First proposal | After source review |
+| --- | ---: | ---: | ---: |
+| Matching high wrists, A | 54/57 | 54/57 | 54/57 |
+| Matching high wrists, B | 20/24 | 24/24 | 20/24 |
+| Extra high-wrist frames, A / B | 6 / 10 | 5 / 7 | 5 / 9 |
+| Claps within contact tolerance, both actors | 8/8 | 5/8 | 8/8 |
+| Largest jump apex difference from V4, frames | 0 | 2 | 1 |
+| 90th percentile wrist speed, A / B | 4.400 / 4.169 | 4.418 / 4.026 | 4.318 / 4.013 |
+| Frames within rest tolerance, each actor | 612/612 | 612/612 | 612/612 |
+
+- For comparability, all versions used the same source mask from the earlier review, frames 80 through 539 inclusive. A visible side required shoulder, elbow and wrist confidence above 0.5. A lift required a wrist above the eye midpoint on that side in the source and target camera. Count at most once per actor-frame. The reviewed result missed the same frames as V4. These labels come from a reviewed track and can contain errors.
+- Check four claps per actor. Compare the median 3D distance between hand centers in each four-frame window to two pad radii, allowing 0.35 radii in either direction. In one side clap the initial gap exceeded seven radii on B even though B passed every lift. After review, the nearest approach in each window was within two frames of V4. For each actor, four reviewed jump windows used the peak of the adapter's vertical displacement.
+- Wrist speed uses frame differences relative to the shoulder, in model units per second across both sides on the same 460-frame range. The final 90th percentiles were about 2% and 4% lower than V4. The solver preserved arm and leg lengths and chest-local shoulder offsets across all frames. The measurement is independent of mesh appearance.
+- The agent generated 311 paired source and target preview frames, then rendered the full custom 1920 × 1200 MP4 and a synchronized comparison. Both movies decoded through frame 611. The copied AAC packets matched the original over the video duration. Private source footage, artwork, sampling coordinates, cues, reviewer notes and edits are excluded from this repository.
+
+### Runner and export checks
+
+A separate run of `run.py VIDEO JOB --agent --performance --retry --anchors ANCHORS --mirror --model MODEL --format qa` on the same source used the standard characters and targeted retries. Its initial tracks missed 15 and 23 inferred events. The unselected performance proposals missed 4 and 8. The selected tracks stayed at their inputs. These are counts against the runner's own event hypotheses and cannot be compared across captures as ground truth.
+
+A second runner test supplied the newly corrected pose and source-bound contacts. It selected the middle interval on both characters and retained the lead-in and exit. All 29 transform channels matched the intended input or proposal on each interval. No adjacent rotation exceeded 85 degrees after selection. The report retained four missed events on A and one on B, uncertain landmarks and physical warnings. Its status remained `review`.
+
+- `preview.py JOB --native --proposal` and `preview.py JOB --viewer HTML` produced source-aligned JPEGs and private manifests. The solo viewer contained the two embedded characters and license text. It omitted the comparison video, working directory and private decision reasons.
+- `preview.py JOB --native --proposal --kinds contact --clips` and a procedural renderer callback were exercised with source audio. The clip checks compare duration in frames, rational rate and stream presence. The silent synthetic regression also covers a fractional frame rate.
+- `MOV2RIG_TEST_BLENDER=1 python -m unittest discover -s tests -v` includes body stretch, socket motion, agreement across crops, gesture timing, protected intervals, twist continuity and a synthetic Blender bake with target rest checks after GLB reimport. All 79 tests passed in the development environment. The three [licensing checks](../AGENTS.md#licensing-and-distribution) also passed in a separate run. The dependency set and distribution model are unchanged.
+
+See [the decision record](plan/agent-first/decisions.md#d7--review-gestures-on-the-target) for the scope and rollback path.

@@ -92,7 +92,7 @@ def clearance(keys, point, margin=1.0):
     return worst, delta
 
 
-def measure(keys, p, h, rate):
+def measure(keys, p, h, rate, *, profile=None):
     validate(keys, len(p))
     err = []
     slide = []
@@ -120,7 +120,7 @@ def measure(keys, p, h, rate):
     angular = angles(keys)
     valid = np.stack(err)
     valid = valid[np.isfinite(valid)]
-    return dict(
+    metrics = dict(
         direction_deg=float(np.mean(valid)) if len(valid) else 180.0,
         contact_mm=float(np.mean(slide) * 1000) if slide else None,
         contact_steps=len(slide),
@@ -130,9 +130,17 @@ def measure(keys, p, h, rate):
         floor_mm=ground * 1000,
         length_range_mm=float(max(lengths)) * 1000,
     )
+    if profile is not None:
+        from performance import rest_check
+
+        metrics["rest"] = rest_check(keys, profile)
+    return metrics
 
 
 def no_regression(new, old):
+    if "rest" in new or "rest" in old:
+        if not new.get("rest", {}).get("ok"):
+            return False
     for key in (
         "direction_deg",
         "contact_mm",

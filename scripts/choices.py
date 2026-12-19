@@ -25,7 +25,7 @@ def read(path, m, ids):
     for row in rows:
         if (
             row["id"] not in ids
-            or row["stage"] not in ("pose", "rig")
+            or row["stage"] not in ("pose", "rig", "performance")
             or row["decision"] not in ("accept", "decline", "protect")
             or not all(
                 isinstance(row.get(k), str) and row[k].strip()
@@ -39,14 +39,15 @@ def read(path, m, ids):
     return rows
 
 
-def choose(rows, name, stage, original, proposal):
+def choose(rows, name, stage, original, proposal, evidence=()):
     """Select full frames, never interpolate across a protected boundary."""
     if set(original) != set(proposal):
         raise ValueError("Inconsistent candidate channels")
     keys = sorted(original)
     before = signature(*(original[k] for k in keys))
     trial = signature(*(proposal[k] for k in keys))
-    binding = hashlib.sha256((before + trial).encode()).hexdigest()
+    context = signature(*evidence) if evidence else ""
+    binding = hashlib.sha256((before + trial + context).encode()).hexdigest()
     mask = np.zeros(len(original[keys[0]]), bool)
     seen = mask.copy()
     events = []

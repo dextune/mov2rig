@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 DEXTUNE
+# Modified 2026-12-19 for source event sampling and target rest checks.
 # Modified 2026-12-14 for rig mapping, mesh checks and FBX interchange.
 #
 # This Blender adapter is free software. You may redistribute it and/or
@@ -482,8 +483,64 @@ def export_fbx(dst, scene, rig, n, units):
     )
 
 
+def rest_edges(rig, names):
+    """Use mapped joint centers in the original bind pose, even after reimport."""
+    pairs = []
+    for side in ("1", "-1"):
+        for upper, lower in (
+            ("arm", "fore"),
+            ("fore", "hand"),
+            ("thigh", "shin"),
+            ("shin", "boot"),
+        ):
+            if upper + side in names and lower + side in names:
+                pairs.append((names[upper + side], names[lower + side]))
+        # Compare a socket with its real parent so a rotating clavicle is legal.
+        shoulder = rig.data.bones[names["arm" + side]]
+        if shoulder.parent:
+            pairs.append((shoulder.parent.name, shoulder.name))
+
+    def point(key):
+        return rig.matrix_world @ rig.data.bones[key].head_local
+
+    return [(a, b, (point(a) - point(b)).length) for a, b in pairs]
+
+
+def inspect_lengths(scene, rig, frames, rest, units, mesh):
+    """Flag stretch relative to the supplied rig, never the stock robot."""
+    maximum = 0.0
+    worst = None
+    for i in frames:
+        scene.frame_set(i)
+        evaluated = rig.evaluated_get(bpy.context.evaluated_depsgraph_get())
+
+        def point(name):
+            return evaluated.matrix_world @ evaluated.pose.bones[name].head
+
+        for a, b, reference in rest:
+            error = abs((point(a) - point(b)).length - reference) * 1000 / units
+            if not np.isfinite(error):
+                fail("Nonfinite evaluated bone length")
+            if error > maximum:
+                maximum = error
+                worst = [i, a, b]
+    scene.frame_set(0)
+    mesh["rest"] = dict(edges=len(rest), max_error_mm=maximum, worst=worst)
+    if maximum > 1.0:
+        mesh["status"] = "review"
+
+
 def samples(motion, n):
     frames = {0, n - 1, *range(0, n, max(1, n // 20))}
+    if "event_frames" in motion:
+        extra = motion["event_frames"]
+        if (
+            extra.ndim != 1
+            or extra.dtype.kind not in "iu"
+            or np.any((extra < 0) | (extra >= n))
+        ):
+            fail("Invalid source event samples")
+        frames.update(map(int, extra))
     for key in ("boot1", "boot-1", "pelvis", "chest"):
         values = motion[key]
         for score in (
@@ -547,6 +604,7 @@ def main():
     print("MAP", json.dumps(names))
     with np.load(args.motion, allow_pickle=False) as data:
         motion = dict(data)
+    rest = rest_edges(rig, names) if args.mesh_qa and "event_frames" in motion else []
     bake(scene, rig, names, motion)
     units = (
         rig.matrix_world.to_scale().x
@@ -559,6 +617,8 @@ def main():
     if args.mesh_qa:
         frames = samples(motion, n)
         report["baked"] = describe_mesh(scene, rig, frames, units)
+        if rest:
+            inspect_lengths(scene, rig, frames, rest, units, report["baked"])
     if args.out.suffix.lower() == ".fbx":
         try:
             report["round_trip"] = export_fbx(args.out, scene, rig, n, units)
@@ -606,6 +666,8 @@ def main():
             bpy.ops.import_scene.gltf(filepath=str(args.out.resolve()))
             (rig,) = [o for o in scene.objects if o.type == "ARMATURE"]
             report["reopened"] = describe_mesh(scene, rig, frames, units)
+            if rest:
+                inspect_lengths(scene, rig, frames, rest, units, report["reopened"])
             report["status"] = (
                 "checked"
                 if all(v["status"] == "checked" for v in report.values())

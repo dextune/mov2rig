@@ -48,12 +48,16 @@ For color or shape changes, work on a local copy of `robot.py` and any related s
 
 ### Custom designs
 
+For a stylized character, record its rest dimensions before solving any motion. The [performance guide](performance.md) shows how to supply a symmetric body profile and render source-timed checks. For an imported armature, use the target's own rest pose and inspect the baked result.
+
 1. Match the head-to-body ratio, shoulder and pelvis widths, and front and side silhouettes. Model the volumes in 3D. Place the soles at Blender Z = 0, face the character toward negative Y and put anatomical left on positive X. Start in an A or T pose with the limbs easy to distinguish in orthographic views.
 2. For rigid armor or machinery, pivot each part at its joint and assign full weight to one bone. Cover gaps at knees and elbows with articulated joint housings. For skin and cloth, add edge loops on both sides of bends and blend weights across the joint. Attach eyes and head ornaments to the appropriate bone.
 3. Check scale, normals, duplicate vertices and intersections before binding. Test a raised arm and a bent knee. Inspect folds and silhouette before refining base color, metalness, roughness and emission. Pack textures into the GLB.
 4. For a non-humanoid, define an explicit correspondence. A gripper may follow a wrist, the chassis may follow pelvis and chest tilt, and wheel rotation can follow distance divided by radius. Apply axis and angular limits. Convert world matrices to local keys using the inverse parent transform. Explain unmapped joints and clarify the desired behavior when the anatomy is ambiguous. The bundled humanoid adapter assumes human limb chains.
 
 ## Inspect and animate a supplied asset
+
+With `--mesh-qa` and a motion NPZ containing `event_frames`, the Blender adapter adds the source event samples to its usual checks. It compares mapped limb and shoulder distances in world space against the asset's rest pose. Inspect `rest.max_error_mm` and `rest.worst` on the baked rig and reopened GLB. Deviations above 1 mm request review. The FBX path runs this check on the baked rig only. Sampled lengths cannot reveal every mesh collision or skinning error.
 
 The following commands use Blender 4.3. Set `MODEL` to the absolute model path. Preserve the original and any texture files. Disable automatic script execution. The importer accepts GLB, glTF, FBX, BLEND and OBJ. Inspect each asset for bones and skin weights regardless of its extension.
 

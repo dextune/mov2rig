@@ -28,6 +28,7 @@ def settings(args):
             "formation",
             "strict",
             "agent",
+            "performance",
         )
         if hasattr(args, name)
     }
@@ -71,6 +72,8 @@ def origin(path, archive):
     ]
     if report.get("capture", {}).get("pose_input"):
         files.append("input-pose.npz")
+    if report.get("contact_hash"):
+        files.append("contacts.json")
     if report.get("decisions_hash"):
         files.append("choices.json")
     if report.get("candidate_hash"):

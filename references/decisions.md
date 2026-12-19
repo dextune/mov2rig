@@ -31,7 +31,7 @@ The opt-in agent route starts from valid observations with gaps interpolated for
 
 - Read `qa.json` per performer. Compare the input and proposed pose in `candidate.npz`, the selected `pose.npz`, and the selected and proposed rig files such as `A.npz` and `A.proposal.npz`. Inspect the surrounding frames, first and last samples, and at least one unflagged segment. In agent mode the final two packet columns show the proposed **rig** for the current selected pose. Recompute the rig after changing a pose.
 - `--retry` needs the original model. `--refine` enables extra analysis. `--propose-smoothing` includes temporal filtering in the pose proposal. No unchosen proposal changes the selected arrays. An independently supplied baseline still enforces the [comparison rules](automation.md#compare-with-reviewed-work).
-- Write a private decision file. Copy `source` from the report and `proposal` from the relevant `tracks.A.pose_choice` or `tracks.A.rig_choice`. The hash binds both input and proposal. Use zero-based inclusive frames. Record what was visible and who inspected it.
+- Write a private decision file. Copy `source` from the report and `proposal` from the relevant `tracks.A.pose_choice`, `tracks.A.rig_choice` or [`tracks.A.performance_choice`](performance.md). The hash binds both input and proposal. Use zero-based inclusive frames. Record what was visible and who inspected it.
 
 ```json
 {
@@ -54,6 +54,8 @@ python "$S/scripts/run.py" "$INPUT" draft --resume --fork revised \
 Use a fresh `--fork` when resuming an agent job, an exported job or a job with explicit edits. Reapply the original manual anchors, formation, comparison, rig inputs and proposal flags. A fork inherits the saved edit list unless you supply a complete replacement or explicitly use `--withdraw-edits`. Keep source and reviewed directories intact. Change crops in a fresh capture.
 
 If the baseline wins, inspect `conflicts`, `choice_conflicts`, `conflict_revisions` and the original edits. The candidate stays separate. Resolve the discrepancy by revising the edits, supplying independent comparison evidence or explicitly withdrawing a mistaken change. A fallback cannot silently represent an applied edit. Use `--strict` to stop before rendering a flagged draft.
+
+For a performance proposal, settle the pose and rig choices first. Repeat `--performance` and any supplied `--contacts` on the fork. Reinspect the new proposal whenever the selected input or its timing evidence changes. Earlier protected intervals stay locked. Use `preview.py` on the selected revision to check the actual character after each change.
 
 ## Approve the inspected export
 

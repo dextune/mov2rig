@@ -8,6 +8,8 @@ For local comparison packets, identity audits, motion archives, editing, source-
 
 ## Choose a route
 
+For fast gestures, [performance review](performance.md) adds an optional step after the pose and rig choices. Combine `--agent --performance` with `--retry` to check ambiguous arms using several crops. Without `--retry`, the gesture checks and upper-body proposal still work on imported poses.
+
 Use [agent review](decisions.md) to protect edits, retain supplied tracks and select pose and rig proposals by interval. The following commands describe the automatic batch path. Keep an independent solution when it better matches the source.
 
 ## Run one take

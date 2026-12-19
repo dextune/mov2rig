@@ -113,6 +113,49 @@ class BlenderCLI(unittest.TestCase):
                         },
                     )
 
+    def test_event_frames_and_rest_survive_baking(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            actor(path / "actor.obj")
+            job = path / "job"
+            fixture(job, rate="30", n=96)
+            with np.load(job / "A.npz") as source:
+                raw = dict(source)
+            np.savez(path / "event.npz", **raw, event_frames=np.array([31, 47]))
+            target = path / "motion.glb"
+            cmd = [
+                "blender",
+                "-b",
+                "--factory-startup",
+                "--disable-autoexec",
+                "-t",
+                "2",
+                "--python-exit-code",
+                "1",
+                "-P",
+                str(ROOT / "scripts/retarget.py"),
+                "--",
+                str(path / "actor.obj"),
+                "--motion",
+                str(path / "event.npz"),
+                "--bind",
+                str(GUIDE),
+                "--mesh-qa",
+                "--out",
+                str(target),
+            ]
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            self.assertEqual(
+                result.returncode, 0, result.stdout[-1800:] + result.stderr[-800:]
+            )
+            report = json.loads(target.with_suffix(".glb.qa.json").read_text())
+            for phase in ("baked", "reopened"):
+                mesh = report[phase]
+                self.assertTrue({31, 47} <= set(mesh["frames"]))
+                self.assertGreaterEqual(mesh["rest"]["edges"], 8)
+                self.assertLess(mesh["rest"]["max_error_mm"], 1.0)
+                self.assertEqual(mesh["status"], "checked")
+
     def test_floor(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)

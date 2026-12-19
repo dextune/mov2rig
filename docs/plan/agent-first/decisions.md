@@ -70,3 +70,15 @@ The [evaluation](../../validation.md#agent-first-evaluation) exposed two distinc
 The runner now retains both revisions on an edit conflict and surfaces the affected joints. An agent can bring an existing solution, decline changes or accept bounded intervals. Export inspection is bound to the actual files and kept separate from motion quality. The CLI still offers batch processing. Default promotion remains on hold because the independent editing trial only establishes exact data handling on those fixtures. It provides no evidence of faster end-to-end dance work.
 
 Keep [the pre-change revision](https://github.com/dextune/mov2rig/tree/782d09f14b286c83f056f3b62a628761ae3551bb) available for reproduction. Roll back a failing helper by omitting it and restoring the untouched parent job, preserving later edits for review. Use a separate checkout for older readers. Revisit the decision after independent held-out recordings, blinded visual review and comparable end-to-end resource measurements.
+
+## D7 · Review gestures on the target
+
+**19 December 2026 · Implemented opt-in proposal · Agent review retained**
+
+This extends D3 and D6. It leaves the batch defaults, independent solve and delivery approval policy in place. The implementing agent reviewed the [two-character replay](../../validation.md#two-character-gesture-review) and synthetic regressions. No independent visual panel or held-out comparison was run.
+
+A constant change in limb length can evade a frame-to-frame variation check. An apparently excellent lift count can coincide with a missed clap. Increasing reach globally or optimizing a single score would conceal these failures. Compare limbs to a trusted rest profile, preserve the original event timing and preview the target character before selecting a change.
+
+The [optional route](../../../references/performance.md) lets the agent request crop retries, review candidates and accept only useful intervals. Earlier protections survive. The coordinated upper-body solve and denser previews cost extra time. A false contact can redirect both hands. Retain the first proposal, independent work and any corrected evidence. Keep character dimensions and choreography outside the shared solver.
+
+To roll back, omit the performance options on the untouched parent job and keep any subsequent decisions separately. For exact reproduction use [the earlier checkout](https://github.com/dextune/mov2rig/tree/5cd751484904f80a7489c066270ae3d6b0cdc34f). Consider changing defaults only after the [paired protocol](verification.md) on new walking, dance and occlusion recordings with different body proportions.

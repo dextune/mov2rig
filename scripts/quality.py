@@ -268,7 +268,7 @@ def agreement(p, reference, boxes):
     )
 
 
-def revisit(job, m, p, boxes, ids, rate, model, edits=None):
+def revisit(job, m, p, boxes, ids, rate, model, edits=None, performance=False):
     """Retry failed observations with a shifted, mirrored crop on the original timeline."""
     import cv2
     from capture import model as predictor
@@ -282,6 +282,13 @@ def revisit(job, m, p, boxes, ids, rate, model, edits=None):
         ],
         axis=1,
     )
+    if performance:
+        from recrop import retry_mask, retry as recapture
+
+        ambiguous = np.stack(
+            [retry_mask(p[:, j], boxes[:, j], rate) for j in range(len(ids))], axis=1
+        )
+        masks |= ambiguous
     masks &= p[..., 3] < 0.999999
     masks[:, :, [i for i in range(33) if i not in JOINTS]] = False
     if edits:
@@ -303,6 +310,11 @@ def revisit(job, m, p, boxes, ids, rate, model, edits=None):
                 im = cap.retrieve()[1]
                 for j in np.flatnonzero(retry[i]):
                     x, y, h = boxes[i, j]
+                    if performance and ambiguous[i, j].any():
+                        alt, ok = recapture(im, boxes[i], j, predict, p[i, j])
+                        ok &= masks[i, j]
+                        out[i, j, ok] = alt[ok]
+                        continue
                     alt = predict(im, [x, y - 0.032 * h, h * 0.94], True)
                     if not np.isfinite(alt).all():
                         continue
@@ -334,7 +346,7 @@ def revisit(job, m, p, boxes, ids, rate, model, edits=None):
                     out[i, j, ok] = alt[ok]
         finally:
             cap.release()
-    accepted = out[..., 3] != p[..., 3]
+    accepted = np.any(out != p, axis=-1) if performance else out[..., 3] != p[..., 3]
     # Blend only changed samples. Endpoints outside a retry remain bit-identical.
     filt = gaussian_filter1d(
         out[..., :3], max(0.46, 0.023 * rate), axis=0, mode="nearest"
@@ -343,6 +355,7 @@ def revisit(job, m, p, boxes, ids, rate, model, edits=None):
     return out, {
         n: dict(
             requested_frames=int(retry[:, j].sum()),
+            **(dict(ambiguous=spans(ambiguous[:, j].any(1))) if performance else {}),
             rescued_points=int(accepted[:, j].sum()),
             accepted_frames=spans(accepted[:, j].any(1)),
         )
@@ -361,6 +374,7 @@ def select_poses(
     agent=False,
     decisions=None,
     smoothing=False,
+    performance=False,
 ):
     from fractions import Fraction
 
@@ -372,7 +386,9 @@ def select_poses(
         ref, box, _ = read_pose(baseline, m, ids)
     checks_by_id = checks(labels, m, ids)
     revised, extra = (
-        revisit(job, m, p, b, ids, rate, retry_model, edits) if retry_model else (p, {})
+        revisit(job, m, p, b, ids, rate, retry_model, edits, performance)
+        if retry_model
+        else (p, {})
     )
     chosen, chosen_boxes = p.copy(), b.copy()
     manual = json.loads(Path(edits).read_text()) if edits else {}
@@ -554,6 +570,8 @@ def motion(
     decisions=None,
     smoothing=False,
     rig_inputs=None,
+    performance=False,
+    contacts=None,
 ):
     from fractions import Fraction
     from constraints import correct, measure, no_regression, angles, support_metrics
@@ -561,6 +579,10 @@ def motion(
     import stage
 
     rate = float(Fraction(m["rate"]))
+    if contacts and not performance:
+        raise ValueError("Explicit contacts require a performance proposal")
+    if performance and not agent:
+        raise ValueError("Performance proposals require agent mode")
     p, boxes, ids, details = select_poses(
         job,
         m,
@@ -572,8 +594,22 @@ def motion(
         agent,
         decisions,
         smoothing,
+        performance,
     )
     rows = choices.read(decisions, m, ids)
+    if performance:
+        from gestures import contact_masks
+        from performance import ROBOT
+
+        # Use the pre-selection capture for timing. A candidate that smooths
+        # away an accent must not erase that accent from the test itself.
+        with np.load(job / "candidate.npz", allow_pickle=False) as evidence:
+            source_pose = evidence["pose"]
+            source_boxes = evidence["boxes"]
+        contact_by_actor = contact_masks(contacts, m, ids)
+    profile = ROBOT if performance else None
+    if not performance and any(row["stage"] == "performance" for row in rows):
+        raise ValueError("Reapply --performance for these decisions")
     report = dict(
         candidate_hash=digest(job / "candidate.npz"),
         source=m["sha256"],
@@ -585,6 +621,8 @@ def motion(
         refine=refine,
         agent_mode=agent,
         smoothing_proposed=smoothing,
+        performance=performance,
+        contact_hash=digest(contacts) if contacts else None,
         decision_rows=rows,
         comparison="approved job" if baseline else "internal checks only",
     )
@@ -695,11 +733,11 @@ def motion(
             old, is_stage = approved_rig(baseline, name, m)
             if is_stage and not formation:
                 raise ValueError("Use --formation to retain an approved stage path")
-            detail["original_rig"] = measure(old, a, h, rate)
+            detail["original_rig"] = measure(old, a, h, rate, profile=profile)
             if formation and not is_stage:
                 stage.place(old, tracks[:, j])
-            previous = measure(old, a, h, rate)
-            score = measure(keys, a, h, rate)
+            previous = measure(old, a, h, rate, profile=profile)
+            score = measure(keys, a, h, rate, profile=profile)
             detail["approved_rig"] = previous
             detail["supplied_rig" if name in rig_inputs else "automatic_rig"] = score
             if name not in rig_inputs and (
@@ -740,9 +778,30 @@ def motion(
             log["support_after"] = support_metrics(keys, log["supports"])
             if not no_regression(log["after"], log["before"]):
                 warnings.append(name + " needs a boundary check after rig selection")
+        if performance:
+            from performance import review_proposal
+
+            keys = review_proposal(
+                job,
+                name,
+                keys,
+                a,
+                b,
+                rate,
+                detail,
+                rows,
+                warnings,
+                protected,
+                source_pose[:, j],
+                source_boxes[:, j],
+                contact_by_actor.get(name),
+            )
+            validate(keys, len(a))
+            log["after"] = measure(keys, a, h, rate, profile=profile)
+            log["support_after"] = support_metrics(keys, log["supports"])
         selected_paths.append(keys["pelvis"][:, [0, 2]])
         if agent:
-            if choice["input"] != choice["selected"] and any(
+            if (choice["input"] != choice["selected"] or performance) and any(
                 prior["lost"] < current["lost"]
                 or prior["slip_mm"] + 0.001 < current["slip_mm"]
                 or prior["penetration_mm"] + 0.001 < current["penetration_mm"]
@@ -757,6 +816,8 @@ def motion(
             accepted = (
                 ["agent_interval"] if choice["input"] != choice["selected"] else []
             )
+        if performance and detail["performance"]["changed"]:
+            accepted.append("performance")
         detail["provenance"] = dict(
             pose=detail["selected"], rig=detail["solve"], accepted=accepted
         )
@@ -792,6 +853,11 @@ def motion(
             rate=m["rate"],
             formation=formation,
             pose_hash=digest(job / "pose.npz"),
+            **(
+                dict(event_frames=np.array(detail["performance"]["frames"], dtype=int))
+                if performance
+                else {}
+            ),
             **keys,
         )
         detail["rig_hash"] = digest(job / (name + ".npz"))

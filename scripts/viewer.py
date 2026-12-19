@@ -57,7 +57,7 @@ def timeline(job, m, names):
         for conflict in detail.get("conflicts", []):
             f = conflict["frame"]
             add([[f, f]], "edit conflict", conflict["joint"])
-        for stage in ("pose", "rig"):
+        for stage in ("pose", "rig", "performance"):
             info = detail.get(stage + "_choice", {})
             add(info.get("changed", []), stage + " proposal")
             for a, b, action in info.get("events", []):

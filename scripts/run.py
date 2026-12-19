@@ -62,6 +62,16 @@ def options():
         help="Keep optional pose and rig changes as proposals",
     )
     p.add_argument(
+        "--performance",
+        action="store_true",
+        help="Propose coordinated gesture IK and audit source events in --agent mode",
+    )
+    p.add_argument(
+        "--contacts",
+        type=Path,
+        help="Reviewed source-bound hand contact intervals for --performance",
+    )
+    p.add_argument(
         "--propose-smoothing",
         action="store_true",
         help="Include smoothing in the agent pose proposal",
@@ -142,8 +152,16 @@ def assign(values, names):
 
 def process(args):
     parent = args.job
-    if (args.propose_smoothing or args.decisions or args.rig_input) and not args.agent:
+    if (
+        args.propose_smoothing
+        or args.decisions
+        or args.rig_input
+        or getattr(args, "performance", False)
+    ) and not args.agent:
         raise ValueError("Proposal controls require --agent")
+    contacts = getattr(args, "contacts", None)
+    if contacts and not getattr(args, "performance", False):
+        raise ValueError("--contacts requires --performance")
     if args.fork and not args.resume:
         raise ValueError("--fork requires --resume")
     if args.withdraw_edits and (not args.fork or args.edits):
@@ -152,6 +170,10 @@ def process(args):
     if args.resume:
         prior = parent / "qa.json"
         previous = json.loads(prior.read_text()) if prior.is_file() else {}
+        if previous.get("contact_hash") and not contacts:
+            raise ValueError(
+                "Reapply --contacts or supply an empty contacts object on a new fork"
+            )
         if previous.get("inspection_bound") and not args.fork:
             raise ValueError("Use --resume --fork NEW_JOB to preserve export evidence")
         if previous.get("has_choices") and not args.decisions:
@@ -305,6 +327,11 @@ def process(args):
     inherited = previous.get("rig_inputs", {})
     if set(inherited) - set(rig_inputs):
         raise ValueError("Reapply all --rig-input assignments on resume")
+    if contacts:
+        snapshot = j / "contacts.json"
+        if contacts.resolve() != snapshot.resolve():
+            shutil.copyfile(contacts, snapshot)
+        contacts = snapshot
     report = quality.motion(
         j,
         m,
@@ -318,6 +345,8 @@ def process(args):
         decisions=args.decisions,
         smoothing=args.propose_smoothing,
         rig_inputs=rig_inputs,
+        performance=getattr(args, "performance", False),
+        contacts=contacts,
     )
     report["parent_qa_hash"] = (
         source.digest(parent / "qa.json") if args.fork and previous else None

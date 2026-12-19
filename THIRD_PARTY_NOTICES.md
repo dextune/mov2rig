@@ -14,7 +14,7 @@ The documented setup downloads the [MediaPipe 0.10.21 wheel](https://pypi.org/pr
 | File inside the wheel | Used by | Evidence still needed for a release |
 | --- | --- | --- |
 | `mediapipe/modules/pose_detection/pose_detection.tflite` | [detect.py](scripts/detect.py) | Verify the detector's exact distribution, terms and notices independently. |
-| `mediapipe/modules/pose_landmark/pose_landmark_full.tflite` | [capture.py](scripts/capture.py) | Match the artifact to the [BlazePose GHUM 3D model card](https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf) and confirm the applicable terms. |
+| `mediapipe/modules/pose_landmark/pose_landmark_full.tflite` | [capture.py](scripts/capture.py) and optional [crop retries](scripts/recrop.py) through the same predictor | Match the artifact to the [BlazePose GHUM 3D model card](https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf) and confirm the applicable terms. |
 
 The [v0.2 and v0.3 review](docs/plan/v0.2-v0.3/dependencies.md) records the inspected Linux wheel hashes and matches both extracted files to the upstream build manifest. Exact model permissions remain under review. No new dependencies are introduced by the plan.
 
@@ -31,6 +31,8 @@ The model card identifies Apache-2.0. A model family name alone cannot establish
 | Custom characters | [Blender](https://www.blender.org/about/license/) 4.3, bpy and mathutils | Installed separately. The [adapter](scripts/retarget.py) has its own [GPL terms](LICENSES/GPL-3.0-or-later.txt). Check add-ons and bundled components independently. |
 | Viewer build | [Node.js](https://nodejs.org/), [npm](https://www.npmjs.com/), [esbuild](https://github.com/evanw/esbuild) 0.25.0 | Distinguish build dependencies from code copied to HTML. Inspect the final bundle and any installer. |
 | Browser recording | [Playwright](https://github.com/microsoft/playwright-python), [Chromium](https://www.chromium.org/) | Record the browser revision, executable source and third-party notices if packaging a browser. |
+
+The optional [performance solver](scripts/performance.py) uses the existing NumPy and SciPy dependencies. [Preview](scripts/preview.py) uses OpenCV and the installed native renderer or browser route. Local JPEG pairs contain source frames and rendered artwork. Optional comparison clips use the same FFmpeg, libx264 and AAC route and can include source audio. Keep them and the JSON review manifest private. This workflow adds no packaged dependencies, models, media or browser binaries.
 
 ## Update this inventory
 

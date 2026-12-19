@@ -23,6 +23,7 @@ Inspect the source, identity cues, cuts, contacts and timing first. Preserve the
 - For an existing 2D pose NPZ and explicit hide/set corrections, use `python "$S/scripts/edits.py" input.npz changes.json result.npz`. The command reopens the new file and preserves untouched samples. Use [capture and correction](references/capture.md) for coordinates. Keep this as a new pose revision. Rebuild dependent rigs before reuse.
 - For an existing motion archive use [source-free replay](references/interchange.md) to convert or retarget. Skip capture entirely.
 - For a new capture, choose anchors, request proposals only where useful and inspect the actual target mesh. Follow [agent review](references/decisions.md) for interval decisions and file approval.
+- For fast gestures, short limbs or overlapping hands, establish the target rest dimensions first. Consider [gesture review](references/performance.md) with `--agent --performance`. Compare the character against the source at accent frames, contacts and turns before a full render. Inspect extra gestures, timing and selection boundaries. Keep unresolved events visible and retain independent corrections.
 
 ## Run and compare
 
