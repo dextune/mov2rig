@@ -75,10 +75,10 @@ Keep [the pre-change revision](https://github.com/dextune/mov2rig/tree/782d09f14
 
 **19 December 2026 · Implemented opt-in proposal · Agent review retained**
 
-This extends D3 and D6. It leaves the batch defaults, independent solve and delivery approval policy in place. The implementing agent reviewed the [two-character replay](../../validation.md#two-character-gesture-review) and synthetic regressions. No independent visual panel or held-out comparison was run.
+This extends D3 and D6. The agent can request a [gesture review](../../../references/performance.md) while keeping its independent solve. Batch defaults and delivery approval stay unchanged.
 
-A constant change in limb length can evade a frame-to-frame variation check. An apparently excellent lift count can coincide with a missed clap. Increasing reach globally or optimizing a single score would conceal these failures. Compare limbs to a trusted rest profile, preserve the original event timing and preview the target character before selecting a change.
+Frame-to-frame checks can miss a consistent error in body proportions. An aggregate score can hide a local timing or contact error. Compare the result with the character’s rest pose and the source timeline, then inspect the target mesh before selecting intervals.
 
-The [optional route](../../../references/performance.md) lets the agent request crop retries, review candidates and accept only useful intervals. Earlier protections survive. The coordinated upper-body solve and denser previews cost extra time. A false contact can redirect both hands. Retain the first proposal, independent work and any corrected evidence. Keep character dimensions and choreography outside the shared solver.
+The [validation checks](../../validation.md#gesture-review) cover the solver, tracking retries and preview timing. Additional inference and rendering cost time, and ambiguous observations still need review. Keep the controls optional until independent comparisons establish when they help. Preserve earlier protections and keep character dimensions and source annotations in the job.
 
 To roll back, omit the performance options on the untouched parent job and keep any subsequent decisions separately. For exact reproduction use [the earlier checkout](https://github.com/dextune/mov2rig/tree/5cd751484904f80a7489c066270ae3d6b0cdc34f). Consider changing defaults only after the [paired protocol](verification.md) on new walking, dance and occlusion recordings with different body proportions.
