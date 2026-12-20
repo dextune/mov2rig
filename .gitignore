@@ -64,3 +64,16 @@ choices.json
 intent.json
 inspection.json
 verdict.json
+
+# Tracked example pack (examples/hiphop-dance)
+!examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4
+!examples/hiphop-dance/02_audio/*.m4a
+!examples/hiphop-dance/03_rigging_and_motion/*.npz
+!examples/hiphop-dance/03_rigging_and_motion/qa.json
+!examples/hiphop-dance/03_rigging_and_motion/gaps.json
+!examples/hiphop-dance/03_rigging_and_motion/take.json
+!examples/hiphop-dance/03_rigging_and_motion/sheet.jpg
+!examples/hiphop-dance/04_3d_model/Michelle.glb
+!examples/hiphop-dance/05_retargeting_and_render_code/studio_layout.html
+examples/hiphop-dance/05_retargeting_and_render_code/bundle_standalone.html
+examples/hiphop-dance/05_retargeting_and_render_code/rendered_frames/

@@ -1,0 +1,1076 @@
+{
+  "candidate_hash": "248591810b08087bedb1c2f18bcdabc11b38f833badc4eef7f91f278de889853",
+  "source": "9b4ff646a9e70a97bee200d062e5fe77cd64e8d12743163ad9f6ec3a6610dad6",
+  "rate": "25",
+  "frames": 425,
+  "formation": true,
+  "tracks": {
+    "A": {
+      "edited": [],
+      "auto": null,
+      "repaired": null,
+      "correction_kept": true,
+      "standard_fallback": false,
+      "candidate_score": null,
+      "redetection": {
+        "requested_frames": 137,
+        "rescued_points": 3,
+        "accepted_frames": [
+          [
+            72,
+            72
+          ],
+          [
+            278,
+            278
+          ],
+          [
+            299,
+            299
+          ]
+        ]
+      },
+      "retries": [
+        {
+          "pass_number": 1,
+          "joint": 13,
+          "frames": [
+            69,
+            73
+          ],
+          "before": 273.2706848680973,
+          "after": 271.7809258401394,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 13,
+          "frames": [
+            107,
+            107
+          ],
+          "before": 82.93040746450424,
+          "after": 78.95417010784149,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 13,
+          "frames": [
+            151,
+            154
+          ],
+          "before": 87.03822673857212,
+          "after": 85.80433967709541,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 13,
+          "frames": [
+            156,
+            159
+          ],
+          "before": 84.62423184514046,
+          "after": 83.77901211380959,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 13,
+          "frames": [
+            256,
+            258
+          ],
+          "before": 182.08473759889603,
+          "after": 173.13829064369202,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 13,
+          "frames": [
+            303,
+            303
+          ],
+          "before": 258.8781723380089,
+          "after": 191.97678989171982,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 14,
+          "frames": [
+            73,
+            78
+          ],
+          "before": 621.1335340738297,
+          "after": 392.57004177570343,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 14,
+          "frames": [
+            298,
+            298
+          ],
+          "before": 150.11533692479134,
+          "after": 116.53379216790199,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 14,
+          "frames": [
+            300,
+            303
+          ],
+          "before": 129.65480336546898,
+          "after": 79.60939574241638,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 14,
+          "frames": [
+            337,
+            340
+          ],
+          "before": 156.38182517886162,
+          "after": 148.46505457162857,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 15,
+          "frames": [
+            69,
+            74
+          ],
+          "before": 351.87520664930344,
+          "after": 350.90736854076385,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 15,
+          "frames": [
+            85,
+            85
+          ],
+          "before": 158.07862389087677,
+          "after": 153.64205414056778,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 15,
+          "frames": [
+            153,
+            153
+          ],
+          "before": 86.49569593369961,
+          "after": 85.44858998060226,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 15,
+          "frames": [
+            285,
+            285
+          ],
+          "before": 406.389320731163,
+          "after": 381.79865300655365,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 15,
+          "frames": [
+            303,
+            303
+          ],
+          "before": 493.9877347946167,
+          "after": 302.8771390914917,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 15,
+          "frames": [
+            366,
+            369
+          ],
+          "before": 168.27382604777813,
+          "after": 156.5274593681097,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 16,
+          "frames": [
+            72,
+            77
+          ],
+          "before": 379.4221153855324,
+          "after": 373.8237748146057,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 16,
+          "frames": [
+            170,
+            174
+          ],
+          "before": 319.9881410598755,
+          "after": 308.879153996706,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 16,
+          "frames": [
+            273,
+            273
+          ],
+          "before": 375.7671568393707,
+          "after": 370.1076109409332,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 16,
+          "frames": [
+            276,
+            278
+          ],
+          "before": 577.4392826557159,
+          "after": 282.23197972774506,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 16,
+          "frames": [
+            303,
+            303
+          ],
+          "before": 197.2068888247013,
+          "after": 189.35739156603813,
+          "accepted": false
+        },
+        {
+          "pass_number": 1,
+          "joint": 16,
+          "frames": [
+            337,
+            341
+          ],
+          "before": 250.83589327335358,
+          "after": 221.73581725358963,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 27,
+          "frames": [
+            315,
+            315
+          ],
+          "before": 208.51969981193542,
+          "after": 188.71861159801483,
+          "accepted": true
+        },
+        {
+          "pass_number": 1,
+          "joint": 28,
+          "frames": [
+            91,
+            91
+          ],
+          "before": 397.91008496284485,
+          "after": 374.7370501756668,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 13,
+          "frames": [
+            69,
+            73
+          ],
+          "before": 273.2706848680973,
+          "after": 271.7809258401394,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 13,
+          "frames": [
+            107,
+            107
+          ],
+          "before": 82.93040746450424,
+          "after": 78.95417010784149,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 13,
+          "frames": [
+            151,
+            154
+          ],
+          "before": 87.03822673857212,
+          "after": 85.80433967709541,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 13,
+          "frames": [
+            156,
+            159
+          ],
+          "before": 84.62423184514046,
+          "after": 83.77901211380959,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 13,
+          "frames": [
+            256,
+            258
+          ],
+          "before": 182.08473759889603,
+          "after": 173.13829064369202,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 13,
+          "frames": [
+            303,
+            303
+          ],
+          "before": 191.97678989171982,
+          "after": 191.97678989171982,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 14,
+          "frames": [
+            73,
+            78
+          ],
+          "before": 392.57004177570343,
+          "after": 392.57004177570343,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 14,
+          "frames": [
+            298,
+            298
+          ],
+          "before": 69.34033647179604,
+          "after": 69.34033647179604,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 14,
+          "frames": [
+            300,
+            303
+          ],
+          "before": 79.60939574241638,
+          "after": 79.60939574241638,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 14,
+          "frames": [
+            337,
+            340
+          ],
+          "before": 156.38182517886162,
+          "after": 148.46505457162857,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 15,
+          "frames": [
+            69,
+            74
+          ],
+          "before": 351.87520664930344,
+          "after": 350.90736854076385,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 15,
+          "frames": [
+            85,
+            85
+          ],
+          "before": 158.07862389087677,
+          "after": 153.64205414056778,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 15,
+          "frames": [
+            153,
+            153
+          ],
+          "before": 86.49569593369961,
+          "after": 85.44858998060226,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 15,
+          "frames": [
+            285,
+            285
+          ],
+          "before": 406.389320731163,
+          "after": 381.79865300655365,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 15,
+          "frames": [
+            303,
+            303
+          ],
+          "before": 302.8771390914917,
+          "after": 302.8771390914917,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 15,
+          "frames": [
+            366,
+            369
+          ],
+          "before": 168.27382604777813,
+          "after": 156.5274593681097,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 16,
+          "frames": [
+            72,
+            77
+          ],
+          "before": 379.4221153855324,
+          "after": 373.8237748146057,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 16,
+          "frames": [
+            170,
+            174
+          ],
+          "before": 319.9881410598755,
+          "after": 308.879153996706,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 16,
+          "frames": [
+            273,
+            273
+          ],
+          "before": 433.02711349725723,
+          "after": 427.36756759881973,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 16,
+          "frames": [
+            276,
+            278
+          ],
+          "before": 282.23197972774506,
+          "after": 282.23197972774506,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 16,
+          "frames": [
+            303,
+            303
+          ],
+          "before": 197.2068888247013,
+          "after": 189.35739156603813,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 16,
+          "frames": [
+            337,
+            341
+          ],
+          "before": 221.73581725358963,
+          "after": 221.73581725358963,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 27,
+          "frames": [
+            315,
+            315
+          ],
+          "before": 188.71861159801483,
+          "after": 188.71861159801483,
+          "accepted": false
+        },
+        {
+          "pass_number": 2,
+          "joint": 28,
+          "frames": [
+            91,
+            91
+          ],
+          "before": 397.91008496284485,
+          "after": 374.7370501756668,
+          "accepted": false
+        }
+      ],
+      "review": {
+        "0": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "11": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "12": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "13": [
+          [
+            69,
+            73
+          ],
+          [
+            107,
+            107
+          ],
+          [
+            118,
+            146
+          ],
+          [
+            151,
+            154
+          ],
+          [
+            156,
+            159
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            256,
+            258
+          ],
+          [
+            265,
+            271
+          ],
+          [
+            303,
+            303
+          ],
+          [
+            352,
+            370
+          ]
+        ],
+        "14": [
+          [
+            73,
+            78
+          ],
+          [
+            118,
+            146
+          ],
+          [
+            168,
+            175
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            235,
+            246
+          ],
+          [
+            265,
+            277
+          ],
+          [
+            298,
+            298
+          ],
+          [
+            300,
+            303
+          ],
+          [
+            337,
+            340
+          ]
+        ],
+        "15": [
+          [
+            69,
+            74
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            118,
+            146
+          ],
+          [
+            153,
+            153
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ],
+          [
+            285,
+            285
+          ],
+          [
+            303,
+            303
+          ],
+          [
+            350,
+            364
+          ],
+          [
+            366,
+            369
+          ]
+        ],
+        "16": [
+          [
+            72,
+            77
+          ],
+          [
+            118,
+            146
+          ],
+          [
+            170,
+            174
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ],
+          [
+            273,
+            273
+          ],
+          [
+            276,
+            278
+          ],
+          [
+            303,
+            303
+          ],
+          [
+            337,
+            341
+          ]
+        ],
+        "23": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "24": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "25": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "26": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ],
+        "27": [
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ],
+          [
+            315,
+            315
+          ]
+        ],
+        "28": [
+          [
+            91,
+            91
+          ],
+          [
+            118,
+            146
+          ],
+          [
+            178,
+            193
+          ],
+          [
+            236,
+            246
+          ],
+          [
+            265,
+            271
+          ]
+        ]
+      },
+      "selected": "automatic",
+      "conflicts": [],
+      "solve": "automatic",
+      "rig": {
+        "before": {
+          "direction_deg": 5.283560800736311,
+          "contact_mm": 9.13476901629692,
+          "contact_steps": 259,
+          "body_frames": 27,
+          "flip_frames": 0,
+          "peak_deg": 64.92573735548609,
+          "floor_mm": 0.0,
+          "length_range_mm": 0.00022351741790771484
+        },
+        "after": {
+          "direction_deg": 5.13861661770958,
+          "contact_mm": 3.5585342870725096,
+          "contact_steps": 259,
+          "body_frames": 27,
+          "flip_frames": 0,
+          "peak_deg": 64.92573735548609,
+          "floor_mm": 0.0,
+          "length_range_mm": 0.0002682209014892578
+        },
+        "trials": {
+          "untwist": {
+            "accepted": false,
+            "metrics": {
+              "direction_deg": 5.283560800736311,
+              "contact_mm": 9.13476901629692,
+              "contact_steps": 259,
+              "body_frames": 27,
+              "flip_frames": 0,
+              "peak_deg": 64.92573735548609,
+              "floor_mm": 0.0,
+              "length_range_mm": 0.00022351741790771484
+            },
+            "support": []
+          },
+          "deflect": {
+            "accepted": false,
+            "metrics": {
+              "direction_deg": 5.325777847084533,
+              "contact_mm": 9.13476901629692,
+              "contact_steps": 259,
+              "body_frames": 9,
+              "flip_frames": 0,
+              "peak_deg": 56.727163099818355,
+              "floor_mm": 0.0,
+              "length_range_mm": 0.0002682209014892578
+            },
+            "support": []
+          },
+          "padded": {
+            "accepted": false,
+            "metrics": {
+              "direction_deg": 5.369165340069394,
+              "contact_mm": 9.13476901629692,
+              "contact_steps": 259,
+              "body_frames": 4,
+              "flip_frames": 0,
+              "peak_deg": 57.68472003373019,
+              "floor_mm": 0.0,
+              "length_range_mm": 0.00011920928955078125
+            },
+            "support": []
+          },
+          "settle": {
+            "accepted": true,
+            "metrics": {
+              "direction_deg": 5.13861661770958,
+              "contact_mm": 3.5585342870725096,
+              "contact_steps": 259,
+              "body_frames": 27,
+              "flip_frames": 0,
+              "peak_deg": 64.92573735548609,
+              "floor_mm": 0.0,
+              "length_range_mm": 0.0002682209014892578
+            },
+            "support": []
+          }
+        },
+        "supports": [],
+        "support_before": [],
+        "support_after": []
+      },
+      "provenance": {
+        "pose": "automatic",
+        "rig": "automatic",
+        "accepted": [
+          "settle"
+        ]
+      },
+      "turn_range_deg": 446.9555398450318,
+      "flight_candidates": [
+        [
+          51,
+          58
+        ],
+        [
+          93,
+          101
+        ],
+        [
+          130,
+          140
+        ],
+        [
+          179,
+          181
+        ],
+        [
+          229,
+          265
+        ],
+        [
+          309,
+          312
+        ],
+        [
+          348,
+          363
+        ]
+      ],
+      "angular_alerts": [],
+      "rig_hash": "ff281031c092fb371f8f649af0266fffa41b6449d02fb3c4637a17cd6636e1a3"
+    }
+  },
+  "pose_hash": "e4054b5b7045ba2031df4382b49f4f696f20d979ed6e7f1f499fc075035c8d77",
+  "refine": false,
+  "agent_mode": false,
+  "smoothing_proposed": false,
+  "performance": false,
+  "contact_hash": null,
+  "comparison": "internal checks only",
+  "rig_inputs": {},
+  "regressions": [],
+  "order": [
+    {
+      "frame": 0,
+      "ids": [
+        "A"
+      ]
+    }
+  ],
+  "estimated_order": [
+    {
+      "frame": 0,
+      "ids": [
+        "A"
+      ]
+    }
+  ],
+  "warnings": [
+    "A has an unresolved landmark interval",
+    "A needs a physical check"
+  ],
+  "status": "review",
+  "parent_qa_hash": null,
+  "withdrawn_edits": false,
+  "inspection_bound": false,
+  "has_choices": false,
+  "capture": {
+    "edit_hash": null,
+    "retry_hash": "05dc4a9e593655a79558d05d6227d31018c2537a4bd3362b51e230cf22aecfe3",
+    "model_hash": "05dc4a9e593655a79558d05d6227d31018c2537a4bd3362b51e230cf22aecfe3",
+    "mirror": false,
+    "anchor_hash": "321162b899d775731f25e3d6f2c2ad3c404f06a35272d5624e6baec487ff16ab"
+  }
+}

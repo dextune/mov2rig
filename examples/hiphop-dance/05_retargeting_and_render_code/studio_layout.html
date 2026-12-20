@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1280, height=1080, initial-scale=1.0" />
+<title>MOV2RIG v2 · Studio Telemetry Layout</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1280px;
+    height: 1080px;
+    overflow: hidden;
+    background: #070b12;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root {
+    position: relative;
+    width: 1280px;
+    height: 1080px;
+    overflow: hidden;
+    background: #070b12;
+  }
+
+  /* Unified 1280x1080 WebGL surface (scissored into top-right, bottom-center, bottom-right) */
+  #gl-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1280px;
+    height: 1080px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Top-Left slot (0, 0, 640x720) reserved for FFmpeg cropped source video composite */
+  #source-slot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 640px;
+    height: 720px;
+    background: transparent;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Bottom-Left 2D Pose Skeleton (0, 720, 426x324) */
+  #skel2d-canvas {
+    position: absolute;
+    left: 0;
+    top: 720px;
+    width: 426px;
+    height: 324px;
+    display: block;
+    z-index: 3;
+  }
+
+  /* Crisp structural dividers */
+  #div-top { position: absolute; left: 639px; top: 0; width: 2px; height: 720px; background: #1e293b; z-index: 15; }
+  #div-mid { position: absolute; left: 0; top: 719px; width: 1280px; height: 2px; background: #1e293b; z-index: 15; }
+  #div-b1  { position: absolute; left: 426px; top: 720px; width: 1px; height: 324px; background: #1e293b; z-index: 15; }
+  #div-b2  { position: absolute; left: 853px; top: 720px; width: 1px; height: 324px; background: #1e293b; z-index: 15; }
+
+  /* Unified glassmorphism badges */
+  .badge {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 20;
+    pointer-events: none;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .badge-source {
+    left: 14px;
+    top: 14px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.30);
+  }
+  .badge-source .badge-dot {
+    background: #fb923c;
+    box-shadow: 0 0 8px rgba(251, 146, 60, 0.85);
+  }
+  .badge-studio {
+    left: 654px;
+    top: 14px;
+    background: rgba(15, 23, 42, 0.68);
+    color: #f8fafc;
+    border: 1px solid rgba(248, 250, 252, 0.28);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+  .badge-studio .badge-dot {
+    background: #38bdf8;
+    box-shadow: 0 0 9px rgba(56, 189, 248, 0.90);
+  }
+  .badge-skel {
+    top: 730px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    background: rgba(8, 13, 24, 0.78);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+  .badge-skel .badge-dot {
+    width: 5px;
+    height: 5px;
+    background: #38bdf8;
+    box-shadow: 0 0 7px rgba(56, 189, 248, 0.85);
+  }
+
+  /* Bottom HUD bar (0, 1044, 1280x36) */
+  #hud {
+    position: absolute;
+    left: 0;
+    top: 1044px;
+    width: 1280px;
+    height: 36px;
+    background: #060a12;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    gap: 14px;
+    z-index: 25;
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  #hud .tag {
+    color: #fb923c;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+  }
+  #hud .subtitle {
+    color: #94a3b8;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+  #bar-bg {
+    flex: 1;
+    height: 5px;
+    background: #1e293b;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  #bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8 0%, #7dd3fc 45%, #fb923c 100%);
+    border-radius: 99px;
+  }
+  #ground-indicators {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border-left: 1px solid #1e293b;
+    border-right: 1px solid #1e293b;
+    height: 20px;
+    white-space: nowrap;
+  }
+  .g-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #475569;
+  }
+  .g-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1e293b;
+    border: 1px solid #334155;
+  }
+  #ground-l.active { color: #7dd3fc; }
+  #ground-l.active .g-dot {
+    background: #38bdf8;
+    border-color: #bae6fd;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.95);
+  }
+  #ground-r.active { color: #fdba74; }
+  #ground-r.active .g-dot {
+    background: #fb923c;
+    border-color: #fed7aa;
+    box-shadow: 0 0 8px rgba(251, 146, 60, 0.95);
+  }
+  #frame-txt {
+    font-variant-numeric: tabular-nums;
+    color: #f1f5f9;
+    min-width: 196px;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+<div id="root">
+  <!-- Unified WebGL Canvas: Studio (640,360,640,720) + Skel Front (426,36,427,324) + Skel 45° (853,36,427,324) -->
+  <canvas id="gl-canvas" width="1280" height="1080"></canvas>
+
+  <!-- Empty slot reserved for FFmpeg source video compositing (0,0,640,720) -->
+  <div id="source-slot" data-viewport="0,0,640,720"></div>
+
+  <!-- 2D Pose Skeleton Canvas (0,720,426,324) -->
+  <canvas id="skel2d-canvas" width="426" height="324"></canvas>
+
+  <!-- Panel dividers -->
+  <div id="div-top"></div>
+  <div id="div-mid"></div>
+  <div id="div-b1"></div>
+  <div id="div-b2"></div>
+
+  <!-- Top badges -->
+  <div id="badge-source" class="badge badge-source">
+    <span class="badge-dot"></span>
+    <span>SOURCE VIDEO · ORIGINAL</span>
+  </div>
+  <div id="badge-studio" class="badge badge-studio">
+    <span class="badge-dot"></span>
+    <span>3D STUDIO · WHITE LEGGINGS · MOV2RIG</span>
+  </div>
+
+  <!-- Bottom 3-split skeleton badges -->
+  <div id="badge-skel-2d" class="badge badge-skel" style="left: 12px;">
+    <span class="badge-dot"></span>
+    <span>2D POSE SKELETON (33 LANDMARKS)</span>
+  </div>
+  <div id="badge-skel-front" class="badge badge-skel" style="left: 438px;">
+    <span class="badge-dot"></span>
+    <span>3D RIG SKELETON · FRONT</span>
+  </div>
+  <div id="badge-skel-depth" class="badge badge-skel" style="left: 865px;">
+    <span class="badge-dot"></span>
+    <span>3D RIG SKELETON · 45° DEPTH</span>
+  </div>
+
+  <!-- Bottom HUD bar (0, 1044, 1280x36) -->
+  <div id="hud">
+    <span class="tag">MOV2RIG</span>
+    <span class="subtitle">MOTION TELEMETRY · 3D WHITE LEGGINGS</span>
+    <div id="bar-bg"><div id="bar-fill"></div></div>
+    <div id="ground-indicators">
+      <span id="ground-l" class="g-pill"><span class="g-dot"></span>L GROUND</span>
+      <span id="ground-r" class="g-pill"><span class="g-dot"></span>R GROUND</span>
+    </div>
+    <span id="frame-txt">00:00.00 / 00:17.00 · F001/425</span>
+  </div>
+</div>
+
+<!-- Inline bundle injection hooks (Contract v2 — all required, fail-loud):
+  window.__THREE_CORE
+  window.__THREE_MOD
+  window.__BUFFER_GEO_UTILS
+  window.__GLTF_LOADER
+  window.__GLB_B64
+  window.__MOTION
+  window.LookdevModule   (.setupStudioScene, .applyWhiteLeggingsLook)
+  window.RetargetModule  (.initRetarget, .applyPose / .updateFrame)
+  window.SkeletonModule  (.initSkeletonViews, .renderSkeletonViews)
+-->
+<script>
+(async function bootstrap() {
+  window.__READY = false;
+  window.__BOOT_ERROR = null;
+
+  try {
+    const glCanvas = document.getElementById('gl-canvas');
+    const c2d = document.getElementById('skel2d-canvas');
+    const barFill = document.getElementById('bar-fill');
+    const frameTxt = document.getElementById('frame-txt');
+    const groundL = document.getElementById('ground-l');
+    const groundR = document.getElementById('ground-r');
+
+    // 1) Fail-loud validation of all required Contract v2 globals & module APIs
+    const requiredGlobals = [
+      'LookdevModule',
+      'RetargetModule',
+      'SkeletonModule',
+      '__MOTION',
+      '__GLB_B64',
+      '__THREE_CORE',
+      '__THREE_MOD',
+      '__BUFFER_GEO_UTILS',
+      '__GLTF_LOADER',
+    ];
+    for (const key of requiredGlobals) {
+      if (window[key] === undefined || window[key] === null || window[key] === '') {
+        throw new Error(`[Contract v2] Missing required global: window.${key}`);
+      }
+    }
+
+    if (typeof window.LookdevModule.setupStudioScene !== 'function') {
+      throw new Error('[Contract v2] Missing function: LookdevModule.setupStudioScene');
+    }
+    if (typeof window.LookdevModule.applyWhiteLeggingsLook !== 'function') {
+      throw new Error('[Contract v2] Missing function: LookdevModule.applyWhiteLeggingsLook');
+    }
+    if (typeof window.RetargetModule.initRetarget !== 'function') {
+      throw new Error('[Contract v2] Missing function: RetargetModule.initRetarget');
+    }
+    if (typeof window.SkeletonModule.initSkeletonViews !== 'function') {
+      throw new Error('[Contract v2] Missing function: SkeletonModule.initSkeletonViews');
+    }
+    if (typeof window.SkeletonModule.renderSkeletonViews !== 'function') {
+      throw new Error('[Contract v2] Missing function: SkeletonModule.renderSkeletonViews');
+    }
+
+    const motion = window.__MOTION;
+    const totalFrames = motion.frames;
+    const fps = motion.fps;
+    if (!Number.isFinite(totalFrames) || totalFrames <= 0 || !Number.isFinite(fps) || fps <= 0) {
+      throw new Error(`[Contract v2] Invalid motion metadata: frames=${totalFrames}, fps=${fps}`);
+    }
+    const totalSecStr = (totalFrames / fps).toFixed(2).padStart(5, '0');
+
+    // 2) Exact Blob ESM loader for Three.js core, module, BufferGeometryUtils, GLTFLoader
+    const makeJsBlobUrl = (src) =>
+      URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+
+    const _coreUrl = makeJsBlobUrl(window.__THREE_CORE);
+    const _threeUrl = makeJsBlobUrl(window.__THREE_MOD.replaceAll('./three.core.js', _coreUrl));
+    const _bguUrl = makeJsBlobUrl(
+      window.__BUFFER_GEO_UTILS.replace(/from\s+['"]three['"]/g, "from '" + _threeUrl + "'")
+    );
+    const _gltfSrc = window.__GLTF_LOADER
+      .replace(/from\s+['"]three['"]/g, "from '" + _threeUrl + "'")
+      .replace(/from\s+['"]\.\.\/utils\/BufferGeometryUtils\.js['"]/g, "from '" + _bguUrl + "'");
+    const _gltfUrl = makeJsBlobUrl(_gltfSrc);
+
+    const THREE = await import(_threeUrl);
+    const { GLTFLoader } = await import(_gltfUrl);
+
+    if (!THREE || typeof THREE.WebGLRenderer !== 'function') {
+      throw new Error('[Contract v2] Failed to import THREE.WebGLRenderer from Blob URL');
+    }
+    if (typeof GLTFLoader !== 'function') {
+      throw new Error('[Contract v2] Failed to import GLTFLoader from Blob URL');
+    }
+
+    // 3) Create WebGL renderer (1280x1080 unified surface with scissor viewports)
+    const renderer = new THREE.WebGLRenderer({
+      canvas: glCanvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      alpha: false,
+    });
+    renderer.setSize(1280, 1080, false);
+    renderer.setPixelRatio(1);
+    renderer.setScissorTest(true);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    // 4) Decode Base64 GLB -> Uint8Array and parse Michelle.glb via GLTFLoader.parse
+    const binStr = atob(window.__GLB_B64);
+    const buf = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      buf[i] = binStr.charCodeAt(i);
+    }
+
+    const gltf = await new Promise((resolve, reject) => {
+      new GLTFLoader().parse(
+        buf.buffer,
+        '',
+        (loaded) => {
+          if (!loaded || !loaded.scene) {
+            reject(new Error('[Contract v2] GLTFLoader.parse succeeded without gltf.scene'));
+            return;
+          }
+          resolve(loaded);
+        },
+        (err) => {
+          reject(err instanceof Error ? err : new Error(`[Contract v2] GLTFLoader.parse failed: ${err}`));
+        }
+      );
+    });
+
+    // 5) Strict initialization pipeline (matching exact Lookdev/Retarget/Skeleton signatures):
+    const studioScene = new THREE.Scene();
+    const studioCamera = new THREE.PerspectiveCamera(34, 640 / 720, 0.1, 30);
+    studioCamera.position.set(0.0, 1.02, 3.75);
+    studioCamera.lookAt(0.0, 0.88, 0.0);
+
+    await window.LookdevModule.setupStudioScene(THREE, renderer, studioScene, studioCamera);
+    await window.LookdevModule.applyWhiteLeggingsLook(THREE, gltf.scene);
+    studioScene.add(gltf.scene);
+
+    await window.RetargetModule.initRetarget(THREE, gltf.scene, motion);
+
+    window.SkeletonModule.initSkeletonViews(THREE, motion, c2d);
+
+    function updateGroundHud(status) {
+      const isL = !!(status && status.leftGrounded);
+      const isR = !!(status && status.rightGrounded);
+      groundL.classList.toggle('active', isL);
+      groundR.classList.toggle('active', isR);
+    }
+
+    window.renderFrame = function (f) {
+      const idx = Math.max(0, Math.min(totalFrames - 1, Math.floor(f || 0)));
+
+      // Update retargeted character pose
+      if (typeof window.RetargetModule.applyFrame === 'function') {
+        window.RetargetModule.applyFrame(idx);
+      } else {
+        throw new Error('[Contract v2] RetargetModule missing applyFrame');
+      }
+
+      // Top-Left empty slot backdrop (0, 360, 640, 720 in WebGL Y-bottom)
+      renderer.setScissorTest(true);
+      renderer.setViewport(0, 360, 640, 720);
+      renderer.setScissor(0, 360, 640, 720);
+      renderer.setClearColor(0x070b12, 1);
+      renderer.clear(true, true, true);
+
+      // Top-Right 3D White Leggings Studio (640, 360, 640, 720 in WebGL Y-bottom)
+      renderer.setViewport(640, 360, 640, 720);
+      renderer.setScissor(640, 360, 640, 720);
+      renderer.render(studioScene, studioCamera);
+
+      // Bottom 3-split Skeleton Telemetry panels
+      const groundStatus = window.SkeletonModule.renderSkeletonViews(renderer, idx);
+      updateGroundHud(groundStatus);
+
+      // Bottom HUD bar progress & timecode/frame counter
+      const pct = ((idx + 1) / totalFrames) * 100;
+      barFill.style.width = pct.toFixed(2) + '%';
+      const curSec = (idx / fps).toFixed(2).padStart(5, '0');
+      const fStr = String(idx + 1).padStart(3, '0');
+      frameTxt.textContent = `00:${curSec} / 00:${totalSecStr} · F${fStr}/${totalFrames}`;
+    };
+
+    // Render frame 0 before marking ready
+    window.renderFrame(0);
+    window.__READY = true;
+  } catch (err) {
+    window.__READY = false;
+    window.__BOOT_ERROR = String(err && err.stack ? err.stack : err);
+    console.error('[MOV2RIG FATAL]', err);
+    throw err;
+  }
+})();
+</script>
+</body>
+</html>

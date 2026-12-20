@@ -2,19 +2,19 @@
 
 **MOV2RIG is an agent-first project for video motion capture and 3D animation.** The AI agent studies the footage, chooses which tools to use, decides which corrections to keep and reviews the final animation against the source.
 
-**The four-performer demo was created with GPT Astra 6.3.** You can use other agents or run the tools locally from the command line.
+**The four-performer validation demo was created with GPT Astra 6.3.** Below is the included public hip-hop 3D retargeting example pack. You can also use other agents or run the tools locally from the command line.
 
 Track **one to four performers**, transfer their motion to robots or custom characters, and export a synchronized **MP4** or an **offline HTML viewer**.
 
-[Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Motion files](#motion-files-and-review) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
+[Example pack](#hip-hop-3d-retargeting-example) · [Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Motion files](#motion-files-and-review) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
 
 **Commercial use** is permitted for the [MIT core](LICENSE) and the [GPL-3.0-or-later Blender adapter](scripts/retarget.py) under their respective terms. Check [asset exclusions and model terms](docs/licensing.md) before publishing or redistributing a result.
 
-![Four fictional dancers with color-coded skeletons above their matching robots A, B, C and D](docs/screenshots/four-robots.jpg)
+[![Side-by-side hip-hop 3D retargeting comparison: cropped source video, retargeted 3D character, and 2D/3D skeleton telemetry panels](examples/hiphop-dance/01_videos/preview.jpg)](examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4)
 
-*At 1.60 seconds, the dancers appear in the order A, B, C, D. Each robot follows the dancer of the same color.*
+*At 2.40 seconds (frame 061 of 425), MOV2RIG tracks Pexels #2795752, solves a 29-bone 3D rig (`flip_frames=0`, `3.56 mm` mean sole drift after `settle`), and retargets it onto a 65-bone Mixamo humanoid (`Michelle.glb`) with synchronized 2D/3D skeleton telemetry.*
 
-Both illustrations use AI-generated fictional dancers. The robots, timeline and track panels come from a custom MOV2RIG demo. The validation recording stays private.
+[Watch or download the full comparison MP4 (17.00 s, 1280×1080, 25 fps)](examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4) · [Browse the full example pack](examples/hiphop-dance/README.md)
 
 ## What’s new
 
@@ -27,6 +27,22 @@ Both illustrations use AI-generated fictional dancers. The robots, timeline and 
 | Motion correction | The solver tests corrections for sudden twists, arms passing through the torso or head, and sliding feet. It adjusts the knees when locking a foot and rechecks each correction. |
 | Targeted retries and comparison | `--retry` revisits uncertain joints with shifted and mirrored crops. With a reviewed baseline, MOV2RIG compares each track separately and falls back to the reviewed motion if a check fails. |
 | One-command export | [run.py](scripts/run.py) takes a source video through capture, retargeting, checks and rendering. Use `--format both` to build HTML and MP4 from the same motion. |
+
+## Hip-hop 3D retargeting example
+
+The [`examples/hiphop-dance/`](examples/hiphop-dance/README.md) pack includes the comparison render, audio tracks, captured poses, solved 3D motion, `Michelle.glb`, and the retargeting/render modules for a 17.00-second clip (425 frames at 25 fps).
+
+| Folder | Contents |
+| --- | --- |
+| [`01_videos/`](examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4) | Side-by-side comparison MP4 (1280×1080, 25 fps, H.264/AAC) and [`preview.jpg`](examples/hiphop-dance/01_videos/preview.jpg). |
+| `02_audio/` | 83 BPM trap beat tracks (`synced_17s` and `full_25s` M4A), AI-generated via Google Gemini (Lyria) with SynthID watermark (subject to Google Terms of Service; not MIT). |
+| `03_rigging_and_motion/` | `A.npz`, `pose.npz`, `raw.npz`, `candidate.npz`, `motion_data.json`, `qa.json`, `take.json`, `gaps.json`, `anchors_manual.json`, and `sheet.jpg`. |
+| [`04_3d_model/`](examples/hiphop-dance/04_3d_model/Michelle.glb) | 65-bone Mixamo humanoid (`Michelle.glb`, sourced from Three.js examples). |
+| [`05_retargeting_and_render_code/`](examples/hiphop-dance/05_retargeting_and_render_code/pipeline.py) | `retarget_module.js`, `lookdev_module.js`, `ui_skeleton_module.js`, `studio_layout.html`, `pipeline.py`, and `qa_final_3x3.jpg`. |
+
+In [`qa.json`](examples/hiphop-dance/03_rigging_and_motion/qa.json), the `settle` correction reduced mean sole drift (`contact_mm`) from **9.13 mm to 3.56 mm** and mean projected limb direction error (`direction_deg`) from **5.28° to 5.14°**, with `flip_frames: 0`. The take stays at `status: "review"` with two warnings (`A has an unresolved landmark interval`, `A needs a physical check`) so reviewers can inspect those intervals directly.
+
+Check [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/licensing.md](docs/licensing.md) before redistributing third-party or AI-generated assets from the example pack (`Michelle.glb` and the Google Gemini / Lyria `trap_beat_83bpm` audio tracks are not covered by MOV2RIG's MIT License).
 
 ## Use it with an agent
 
@@ -101,9 +117,9 @@ See [editing, custom actors and interchange](references/interchange.md) for trim
 
 ## Follow one performer
 
-![The teal dancer is second from the left, with four motion tracks below and the mint robot for A on the right](docs/screenshots/track-a.jpg)
+![3x3 quality check contact sheet of the retargeted hip-hop dance comparison on Michelle.glb](examples/hiphop-dance/05_retargeting_and_render_code/qa_final_3x3.jpg)
 
-*At 10.40 seconds, the order is B, A, D, C. The mint robot still follows A, now second from the left.*
+*3×3 contact sheet across the 17.00-second hip-hop retargeting take on `Michelle.glb` (`05_retargeting_and_render_code/qa_final_3x3.jpg`).*
 
 To animate a rigged humanoid with A’s motion, place `hero.glb` beside the video and install Blender 4.3. The offline viewer shows the unmarked footage above the character driven by A.
 
@@ -178,6 +194,7 @@ python -m unittest discover -s "$S/tests" -v
 | Original core, viewer code, tests and documentation | [MIT](LICENSE). Include the copyright and permission notice in all copies or substantial portions of the software. |
 | [Blender adapter](scripts/retarget.py) | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). Preserve its license and provide the applicable source when redistributing it. |
 | Screenshots, icon and robot artwork | Separate review. No reuse grant for these assets under the code licenses. |
+| Example pack ([`examples/hiphop-dance/`](examples/hiphop-dance/README.md)) | Original retargeting/render scripts are [MIT](LICENSE). Bundled third-party media (`Pexels #2795752`, `Michelle.glb`) and AI-generated `trap_beat_83bpm` audio (Google Gemini / Lyria, Google Terms of Service, SynthID watermarked) follow their respective terms in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/licensing.md](docs/licensing.md). |
 | Third-party tools, model weights and user media | Check the [component inventory](THIRD_PARTY_NOTICES.md) and the terms for the files you use. |
 
 Credit in an app or video is welcome and optional. Suggested wording is “Motion capture powered by [MOV2RIG](https://github.com/dextune/mov2rig).” Keep required software notices when sharing code or an offline viewer.
