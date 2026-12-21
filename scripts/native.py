@@ -205,7 +205,8 @@ class Studio:
     def __init__(self, w, h):
         self.w = w
         self.h = h
-        g = self.g = gl.create_standalone_context(backend="egl")
+        backend = {} if os.name == "nt" else {"backend": "egl"}
+        g = self.g = gl.create_standalone_context(**backend)
         g.enable(gl.DEPTH_TEST)
         ch = self.ch = g.program(
             vertex_shader=shader("character.vert"), fragment_shader=sh("char.frag")

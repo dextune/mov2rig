@@ -67,6 +67,13 @@ verdict.json
 
 # Tracked example pack (examples/hiphop-dance)
 !examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4
+!examples/dance-clips/balance.mp4
+!examples/dance-clips/boogie-woogie.mp4
+!examples/dance-clips/pas-de-bourree.mp4
+!examples/dance-clips/plie.mp4
+!examples/dance-clips/swing-dance.mp4
+!examples/dance-clips/tendu.mp4
+!examples/dance-clips/toronto-swing.mp4
 !examples/hiphop-dance/02_audio/*.m4a
 !examples/hiphop-dance/03_rigging_and_motion/*.npz
 !examples/hiphop-dance/03_rigging_and_motion/qa.json

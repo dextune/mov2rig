@@ -10,6 +10,8 @@ For a validated archive, go directly to [export](#export-selected-motion). For s
 
 ## Review the source job
 
+In `--packet` mode the limit is a sheet budget, not a frame count. Explicit edit conflicts always get a sheet and can exceed that budget. Identity disputes and detection gaps share the next priority, then other intervals follow in time order. A small budget can still omit a performer or issue. Check `index.json` against `qa.json` and play the original footage around the event. The separate gap-only mode is unchanged.
+
 ```bash
 python "$S/scripts/run.py" dance.mp4 take --formation --retry --refine --format both
 python "$S/scripts/review.py" take --packet --out sheets --limit 12

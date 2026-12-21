@@ -4,6 +4,8 @@ This is the dependency inventory for the source workflow. The exact binaries, tr
 
 ## Content included in exports
 
+**Dance review inputs:** [the per-file inventory](examples/dance-clips/README.md) supplies the original titles, creators, source revisions, license links and edits for the seven silent MP4 excerpts. SwingNellia and vincefry100: CC BY 3.0. Tcshaw427: CC BY-SA 3.0. Sdkb: CC BY-SA 4.0. Retain the applicable credits and license terms with redistributed clips, including footage embedded in exports. No model releases or rights to imply endorsement are included. These clips are separate from the hip-hop pack below.
+
 - **[Three.js](https://github.com/mrdoob/three.js), including GLTFLoader and OrbitControls.** The documented build uses `three@0.173.0` under MIT. [viewer.py](scripts/viewer.py) reads the installed `three/LICENSE` and embeds its full notice in the HTML. Keep that notice, the MOV2RIG viewer notice and applicable notices from bundled modules after minification. Review the resolved bundle when upgrading.
 - **Media and characters.** A viewer can embed GLB files, textures, audio and the reference clip. An MP4 can include both the recording and its soundtrack. Check permission for each delivery format. The software licenses do not cover third-party content.
 

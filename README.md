@@ -18,6 +18,8 @@ Track **one to four performers**, transfer their motion to robots or custom char
 
 ## What’s new
 
+Try the [seven short dance inputs](examples/dance-clips/README.md) to compare a solo step, a partner crossing and difficult captures. They include failure cases, not just successful renders. See [recorded results](docs/validation.md#dance-clip-checks) and the individual media licenses before reuse.
+
 | Feature | How it works |
 | --- | --- |
 | [Gesture review](references/performance.md) | Check which gestures the character reproduces and how closely their timing matches the source. Preview flagged intervals before rendering the full take. |
@@ -61,7 +63,7 @@ Start by identifying crossings, intentional contacts and fast gestures. The agen
 
 ## Quick start
 
-The example uses Linux x86-64, Python 3.12, FFmpeg with libx264 and AAC, ffprobe, Node.js and npm. The built-in robot MP4 renderer needs OpenGL 3.3 with EGL. The offline viewer needs a WebGL2 browser.
+The example uses Linux x86-64, Python 3.12, FFmpeg with libx264 and AAC, ffprobe, Node.js and npm. The built-in robot MP4 renderer needs OpenGL 3.3. It uses EGL on Linux and ModernGL's default standalone context on Windows. The offline viewer needs a WebGL2 browser.
 
 Start in a working folder containing `dance.mp4`. Keep the source, dependencies and output outside the cloned repository. Review the [artwork exclusions](docs/licensing.md) before sharing renders of the demo robots.
 
@@ -94,6 +96,8 @@ Open `take/qa.json` for the tracking decisions and `take/output/` for the export
 For the best tracking, use a steady shot with both feet visible. Split clips at cuts or cast changes. Stabilize pans and zooms before using `--formation`. Depth and hidden joints are estimates from one camera.
 
 ## Motion files and review
+
+`review.py --packet` includes all explicit edit conflicts first, even if they exceed `--limit`. Identity disputes and detection gaps take the next available slots, then other intervals in time order. Inspect the index and the full source before accepting changes. Packet order does not change motion or approval.
 
 Use `--refine` on a fresh take for an extra identity audit, bounded joint repair proposals and body support checks. The standard tracker remains active. The dense candidate missed the crossing tolerance on the four-person test. The viewer now shows per-person issues, frame numbers and pose provenance.
 
@@ -194,10 +198,11 @@ python -m unittest discover -s "$S/tests" -v
 | Original core, viewer code, tests and documentation | [MIT](LICENSE). Include the copyright and permission notice in all copies or substantial portions of the software. |
 | [Blender adapter](scripts/retarget.py) | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). Preserve its license and provide the applicable source when redistributing it. |
 | Screenshots, icon and robot artwork | Separate review. No reuse grant for these assets under the code licenses. |
+| [Dance review clips](examples/dance-clips/README.md) | CC BY 3.0, CC BY-SA 3.0 or CC BY-SA 4.0 by file. Keep attribution and applicable ShareAlike terms with the clips. |
 | Example pack ([`examples/hiphop-dance/`](examples/hiphop-dance/README.md)) | Original retargeting/render scripts are [MIT](LICENSE). Bundled third-party media (`Pexels #2795752`, `Michelle.glb`) and AI-generated `trap_beat_83bpm` audio (Google Gemini / Lyria, Google Terms of Service, SynthID watermarked) follow their respective terms in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/licensing.md](docs/licensing.md). |
 | Third-party tools, model weights and user media | Check the [component inventory](THIRD_PARTY_NOTICES.md) and the terms for the files you use. |
 
-Credit in an app or video is welcome and optional. Suggested wording is “Motion capture powered by [MOV2RIG](https://github.com/dextune/mov2rig).” Keep required software notices when sharing code or an offline viewer.
+On-screen credit for MOV2RIG itself is optional. Suggested wording is “Motion capture powered by [MOV2RIG](https://github.com/dextune/mov2rig).” Keep required software notices and third-party media credits when sharing code, video or an offline viewer.
 
 Read the [licensing guide](docs/licensing.md) for paid apps, exports and redistribution. Contributors should follow the [change checklist](AGENTS.md) and [release plan](docs/plan/licensing.md).
 

@@ -2,6 +2,20 @@
 
 The [four-performer demo](../README.md) used **GPT Astra 6.3** as the lead agent. MOV2RIG’s [agent-first review process](../references/decisions.md) gives the agent responsibility for selecting motion and inspecting the final animation. The measurements below distinguish automatic estimates from reviewed results.
 
+## Dance clip checks
+
+The [seven silent excerpts](../examples/dance-clips/README.md) were run with fresh MediaPipe 0.10.21 inference, known count hints, `--agent --format qa` and fixed lanes. The comparison point was `440b1e4`. The Windows renderer used the default standalone context on Intel Iris Xe; the original EGL-only configuration failed to initialize. The changes affect presentation and test portability, not the motion solver.
+
+| Input | Observed result |
+| --- | --- |
+| Boogie woogie | Both performers reached preview. The hand connection was lost through the turn. |
+| Balancé, Pas de bourrée, Plié | All reached preview with review warnings. Check arm direction, leg extension and stance. |
+| Tendu, Swing Dance, Toronto swing | Capture stopped for insufficient observations of A joint 0, B joint 13 and B joint 27 respectively. |
+
+The four completed jobs produced 429 preview frames in total. Matching motion NPZ files were byte-identical to the earlier runs. No preview received visual approval. On Boogie woogie the old 12-sheet packet missed frames 81–105 entirely. With the same budget, four sheets now sample that interval across A and B. This improves inspection coverage on this clip, not tracking accuracy. The regression fixture also checks that two explicit conflicts survive a one-sheet budget.
+
+The full Windows suite ran with Blender 4.3.2 on `PATH` and `MOV2RIG_TEST_BLENDER=1`. Blender tests use synthetic assets; the recorded previews used the native robot renderer. These checks do not establish agent productivity or general motion quality.
+
 ## Four-performer recording
 
 The evaluation used one continuous 1406 × 696 recording with audio, 538 frames at 30 fps (17.93 seconds). There were two crossing pairs. The source, validation points, earlier reviewed work and all derived media remain private. The illustrations in the README use fictional performers.

@@ -23,7 +23,7 @@ Run commands from the job directory with `S` set to the skill root. Use fresh ou
 
 ## Render the built-in robots directly
 
-This path requires ModernGL and an EGL context with OpenGL 3.3. Install the Python module with `python -m pip install moderngl` if needed. Try software rendering through Mesa EGL on a CPU host. If EGL is unavailable, build the GLBs and use the browser path.
+This path requires ModernGL and OpenGL 3.3. Windows uses ModernGL's default standalone context; Linux uses EGL. Install the Python module with `python -m pip install moderngl` if needed. Try Mesa EGL on a Linux CPU host. If no suitable context is available, build the GLBs and use the browser path.
 
 ```bash
 python "$S/scripts/native.py" take --width 720 --ss 1 --samples 0 12 24 --out look

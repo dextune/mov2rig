@@ -52,7 +52,13 @@ def packet(args):
     baseline = read_pose(args.baseline, m, ids)[0] if args.baseline else None
     tasks = []
     conflicts = set()
+    priority = set()
     for j, name in enumerate(ids):
+        for a, b, state, _ in review[name]["events"]:
+            if state == "edit conflict":
+                conflicts.add((j, a, b))
+            elif state in ("identity", "detection gap"):
+                priority.add((j, a, b))
         conflicts.update(
             (j, c["frame"], c["frame"])
             for c in report["tracks"][name].get("conflicts", [])
@@ -92,9 +98,9 @@ def packet(args):
     raw = cv2.VideoCapture(str(job / "source.mp4"))
     rigs = {}
     try:
-        for j, a, b in sorted(
-            set(tasks) | conflicts, key=lambda x: (x not in conflicts, x[1], x)
-        )[: args.limit]:
+        ordered = sorted(set(tasks) - conflicts, key=lambda x: (x not in priority, x[1], x))
+        required = sorted(conflicts)
+        for j, a, b in required + ordered[:max(0, args.limit - len(required))]:
             name = ids[j]
             if j not in rigs and report.get("agent_mode"):
                 file = job / (name + ".proposal.npz")

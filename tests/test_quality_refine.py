@@ -207,6 +207,17 @@ class Packet(unittest.TestCase):
                 self.assertTrue(item["baseline"])
                 self.assertEqual(source.digest(out / name), item["sha256"])
 
+            def limited_packet(folder):
+                (job / "qa.json").write_text(json.dumps(report))
+                target = job / folder
+                review.packet(SimpleNamespace(job=job, baseline=None, out=target, limit=1))
+                return json.loads((target / "index.json").read_text())
+
+            report["detection"] = {"tracks": {"A": {"missed_intervals": [[15, 18]]}}}
+            self.assertEqual(set(limited_packet("gap")), {"A_15-18.jpg"})
+            report["tracks"]["A"]["choice_conflicts"] = [[8, 10, "pose"], [20, 21, "rig"]]
+            self.assertEqual(set(limited_packet("conflicts")), {"A_8-10.jpg", "A_20-21.jpg"})
+
 
 class OfflineControls(unittest.TestCase):
     def test_issue_navigation_without_webgl(self):
@@ -217,7 +228,7 @@ class OfflineControls(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("Optional JavaScript runtime unavailable")
-        code = (viewer.assets / "viewer.js").read_text()
+        code = (viewer.assets / "viewer.js").read_text(encoding="utf-8")
         timeline = code[
             code.index(" const track=get(") : code.index(" function show(f)")
         ]
