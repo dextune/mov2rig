@@ -154,8 +154,8 @@ def configure():
         raise FileExistsError(args.out)
     tracks = list(np.load(job / "pose.npz")["ids"])
     names = args.only or tracks
-    if not 1 <= len(names) <= 4 or len(set(names)) != len(names):
-        raise ValueError("Select one to four unique tracks")
+    if not len(names) or len(set(names)) != len(names):
+        raise ValueError("Select at least one track without duplicates")
     if any(n not in tracks for n in names):
         raise ValueError("Unknown track")
     ids = [
@@ -193,6 +193,8 @@ def configure():
         )
         width = max(1.62, (hi[0] - lo[0] + 0.69) * margin)
         H = round(W * args.height / width / 2) * 2
+    if H < 2:
+        raise ValueError("Increase --width or select fewer tracks with --only")
     for d in motions:
         d.close()
     distance = 14.0
@@ -215,8 +217,10 @@ class Studio:
             vertex_shader=shader("character.vert"),
             fragment_shader="#version 330\nvoid main(){}\n",
         )
+        capacity = max(4, len(names))
         stage = self.stage = g.program(
-            vertex_shader=shader("screen.vert"), fragment_shader=sh("stage.frag")
+            vertex_shader=shader("screen.vert"),
+            fragment_shader=sh("stage.frag").replace("CAST_SIZE", str(capacity)),
         )
         self.model = []
         self.silhouette = []
@@ -287,7 +291,7 @@ class Studio:
         stage["pitch"] = -1.0 if args.formation else PITCH
         stage["count"] = len(names)
         stage["swatches"].write(
-            np.array(ids + [0] * (4 - len(ids)), dtype="i4").tobytes()
+            np.array(ids + [0] * (capacity - len(ids)), dtype="i4").tobytes()
         )
         stage["proj"].write(mat(P))
         ch["vp"].write(mat(P @ V))

@@ -1,20 +1,37 @@
-# MOV2RIG
+<p align="center">
+  <a href="examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4">
+    <img src="examples/hiphop-dance/01_videos/preview.jpg" alt="Hip-hop motion capture: source footage, retargeted 3D character and skeleton views" width="100%">
+  </a>
+</p>
 
-**MOV2RIG is an agent-first project for video motion capture and 3D animation.** The AI agent studies the footage, chooses which tools to use, decides which corrections to keep and reviews the final animation against the source.
+<h1 align="center">MOV2RIG</h1>
 
-**The four-performer validation demo was created with GPT Astra 6.3.** Below is the included public hip-hop 3D retargeting example pack. You can also use other agents or run the tools locally from the command line.
+<p align="center">
+  <strong>Capture motion from video and bring 3D characters to life with an AI agent.</strong>
+</p>
 
-Track **one to four performers**, transfer their motion to robots or custom characters, and export a synchronized **MP4** or an **offline HTML viewer**.
+<p align="center">
+  <img src="https://img.shields.io/badge/Workflow-Agent--First-6366F1?style=flat-square&amp;labelColor=172033" alt="Workflow: Agent-first">
+  <img src="https://img.shields.io/badge/Tracking-Multi--Person-0E7490?style=flat-square&amp;labelColor=172033" alt="Tracking: Multi-person">
+  <img src="https://img.shields.io/badge/Pose-33%20Landmarks-047857?style=flat-square&amp;labelColor=172033" alt="Pose: 33 landmarks">
+  <img src="https://img.shields.io/badge/Export-MP4%20%2B%20HTML-B45309?style=flat-square&amp;labelColor=172033" alt="Export: MP4 and HTML">
+</p>
 
-[Example pack](#hip-hop-3d-retargeting-example) · [Agent setup](#use-it-with-an-agent) · [Quick start](#quick-start) · [Motion files](#motion-files-and-review) · [Custom characters](#follow-one-performer) · [Quality checks](#review-the-motion) · [Validation](#four-performer-validation) · [Licensing](#licensing)
+<p align="center">
+  <a href="#hip-hop-3d-retargeting-example">Example Pack</a> ·
+  <a href="#use-it-with-an-agent">Agent Setup</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#motion-files-and-review">Motion Review</a> ·
+  <a href="#licensing">Licensing</a>
+</p>
+
+---
+
+## Overview
+
+The AI agent inspects the footage, decides whom to track and flags motion it cannot reliably recover. MOV2RIG transfers the selected motion to robots or [custom characters](#custom-characters). The agent can [review the animation](#review-the-motion) against the source before exporting a synchronized MP4 or an offline HTML viewer. You can also run the tools locally from the command line.
 
 **Commercial use** is permitted for the [MIT core](LICENSE) and the [GPL-3.0-or-later Blender adapter](scripts/retarget.py) under their respective terms. Check [asset exclusions and model terms](docs/licensing.md) before publishing or redistributing a result.
-
-[![Side-by-side hip-hop 3D retargeting comparison: cropped source video, retargeted 3D character, and 2D/3D skeleton telemetry panels](examples/hiphop-dance/01_videos/preview.jpg)](examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4)
-
-*At 2.40 seconds (frame 061 of 425), MOV2RIG tracks Pexels #2795752, solves a 29-bone 3D rig (`flip_frames=0`, `3.56 mm` mean sole drift after `settle`), and retargets it onto a 65-bone Mixamo humanoid (`Michelle.glb`) with synchronized 2D/3D skeleton telemetry.*
-
-[Watch or download the full comparison MP4 (17.00 s, 1280×1080, 25 fps)](examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4) · [Browse the full example pack](examples/hiphop-dance/README.md)
 
 ## What’s new
 
@@ -31,6 +48,10 @@ Try the [seven short dance inputs](examples/dance-clips/README.md) to compare a 
 | One-command export | [run.py](scripts/run.py) takes a source video through capture, retargeting, checks and rendering. Use `--format both` to build HTML and MP4 from the same motion. |
 
 ## Hip-hop 3D retargeting example
+
+[Watch the comparison MP4](examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4) · [Browse the example pack](examples/hiphop-dance/README.md)
+
+The preview above shows frame 61 at 2.40 seconds. MOV2RIG transfers the dancer’s motion from Pexels #2795752 through a 29-bone rig to a 65-bone Mixamo character.
 
 The [`examples/hiphop-dance/`](examples/hiphop-dance/README.md) pack includes the comparison render, audio tracks, captured poses, solved 3D motion, `Michelle.glb`, and the retargeting/render modules for a 17.00-second clip (425 frames at 25 fps).
 
@@ -50,7 +71,7 @@ Check [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/licensing.md](d
 
 Give the agent the entire repository, including [SKILL.md](SKILL.md), scripts, assets and reference guides. Attach the **source video**. You can also attach a model or describe a character for the agent to build.
 
-> Track the four dancers in this clip through both crossings. Give each one a different colored robot and keep them together on one stage. Show the footage above the robots, preserve the music and export both an MP4 and an offline HTML viewer. Flag any frames I should inspect.
+> Identify the dancers in this clip and follow them through the crossings. Give each dancer a different colored robot on a shared stage. Show the footage above the robots, preserve the music and export both an MP4 and an offline HTML viewer. Flag any frames I should inspect.
 
 ### Keep the agent in control
 
@@ -87,7 +108,7 @@ Open `take/qa.json` for the tracking decisions and `take/output/` for the export
 
 | To change the result | Option |
 | --- | --- |
-| Specify the number of performers or provide [manual tracks](references/capture.md) | `--count 4` or `--anchors anchors.json` |
+| Provide [manual tracks](references/capture.md) when automatic tracking loses an identity | `--anchors anchors.json` |
 | Show the footage without skeletons | `--reference source` |
 | Put the stage beside the footage in MP4 | `--layout right` |
 | Show only the 3D stage | `--layout solo` |
@@ -99,7 +120,7 @@ For the best tracking, use a steady shot with both feet visible. Split clips at 
 
 `review.py --packet` includes all explicit edit conflicts first, even if they exceed `--limit`. Identity disputes and detection gaps take the next available slots, then other intervals in time order. Inspect the index and the full source before accepting changes. Packet order does not change motion or approval.
 
-Use `--refine` on a fresh take for an extra identity audit, bounded joint repair proposals and body support checks. The standard tracker remains active. The dense candidate missed the crossing tolerance on the four-person test. The viewer now shows per-person issues, frame numbers and pose provenance.
+Use `--refine` on a fresh take for an extra identity audit, bounded joint repair proposals and body support checks. The standard tracker remains active. The dense candidate missed the crossing tolerance in the [group tracking test](#group-tracking-validation). The viewer shows per-person issues, frame numbers and pose provenance.
 
 After the quick start, package a selected take once and use it without the original video.
 
@@ -119,7 +140,7 @@ python "$S/scripts/replay.py" archive animation --only A --actor A=hero.glb --au
 
 See [editing, custom actors and interchange](references/interchange.md) for trim, speed, mirror, loops, map reuse, mesh checks and output limitations.
 
-## Follow one performer
+## Custom characters
 
 ![3x3 quality check contact sheet of the retargeted hip-hop dance comparison on Michelle.glb](examples/hiphop-dance/05_retargeting_and_render_code/qa_final_3x3.jpg)
 
@@ -171,11 +192,13 @@ python "$S/scripts/run.py" dance.mp4 comparison --formation --retry \
 
 MOV2RIG evaluates the 2D poses and 3D motion separately. If a new pose track fails comparison or lacks enough labels, it keeps the reviewed track. See [tracking and quality control](references/automation.md) for the acceptance criteria, manual edits and how to reuse captured landmarks with `--resume`.
 
-## Four-performer validation
+## Group tracking validation
 
-On one 17.93-second recording (538 frames at 30 fps), automatic tracking found all four performers and recovered the final order **B, A, D, C**. It placed the two crossings five frames late and three frames early. Across 287 visible landmarks, mean error fell from 11.16 px to 11.08 px after retries. The reviewed poses averaged 6.76 px of error.
+GPT Astra 6.3 created this validation demo using a separate recording from the hip-hop example above.
 
-**The comparison rejected all four new pose tracks and all four new 3D solves.** MOV2RIG kept the reviewed motion and tested corrections on the same shared stage.
+On a 17.93-second recording (538 frames at 30 fps), automatic tracking found all performers and recovered their final order. It placed the two crossings five frames late and three frames early. Across 287 visible landmarks, mean error fell from 11.16 px to 11.08 px after retries. The reviewed poses averaged 6.76 px of error.
+
+**The comparison rejected every new pose track and 3D solve.** MOV2RIG kept the reviewed motion and tested corrections on the same shared stage.
 
 | Metric | Before correction | After correction |
 | --- | ---: | ---: |

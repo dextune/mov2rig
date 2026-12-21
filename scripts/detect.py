@@ -94,6 +94,15 @@ def people(im, predict):
     return np.asarray(out).reshape(-1, 6)
 
 
+def actor_id(index):
+    name = ""
+    while index >= 0:
+        index, digit = divmod(index, 26)
+        name = chr(65 + digit) + name
+        index -= 1
+    return name
+
+
 def select(candidates):
     keep = []
     for d in sorted(np.asarray(candidates), key=lambda a: -a[3]):
@@ -287,13 +296,13 @@ def dense_tracks(obs, frames, seed, count, rate, features, guide):
         for i, t in enumerate(tracks):
             for a, b in spans(flags[:, i]):
                 if b - a + 1 > 0.4 * rate:
-                    fallback.setdefault(chr(65 + i), []).append([a, b])
+                    fallback.setdefault(actor_id(i), []).append([a, b])
                     for f in range(a, b + 1):
                         t[f] = guide[f, i] * [1.0, 1.0, 1 / 0.91]
     if any(not t for t in tracks):
         raise ValueError("Identity unresolved throughout clip. Provide anchors.")
     return tracks, dict(
-        disputed={chr(65 + i): spans(flags[:, i]) for i in range(count)},
+        disputed={actor_id(i): spans(flags[:, i]) for i in range(count)},
         coarse_fallback=fallback,
         minimum_margin=min(margins.values(), default=None),
         dense=True,
@@ -309,9 +318,9 @@ def track(rows, rate, count=None, features=None):
     votes = np.array([sum(r[:, 3] >= 0.81) for r in obs.values()])
     if count is None:
         count = int(np.percentile(votes, 65, method="nearest"))
-    if not 1 <= count <= 4:
+    if count < 1:
         raise ValueError(
-            "Cannot establish a persistent cast of 1 to 4 performers. Inspect the clip and provide anchors."
+            "Cannot establish a persistent cast. Inspect the clip and provide anchors."
         )
     choices = [
         i
@@ -379,7 +388,7 @@ def track(rows, rate, count=None, features=None):
     report = {"seed": frames[seed], "count": count, "tracks": {}, **diagnostics}
     step = max(1, np.median(np.diff(frames)))
     for j, t in enumerate(tracks):
-        name = chr(65 + j)
+        name = actor_id(j)
         omitted = diagnostics.get("coarse_fallback", {}).get(name, [])
         keys = sorted(t)
         a = np.stack(

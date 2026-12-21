@@ -30,7 +30,7 @@ python "$S/scripts/native.py" take --width 720 --ss 1 --samples 0 12 24 --out lo
 python "$S/scripts/native.py" take --width 1600 --ss 2 --layout below --reference source --out dance.mp4
 ```
 
-- Select one to four tracks. `--only A C` sets the selection and rendering order. Give `--width` an even pixel count. Stage height in pixels is approximately `width * height / (pitch * actor_count)`. The defaults `--height 2.05` and `--pitch 1.72` use scene units. Increase height for clipped heads or feet and increase pitch when arms overlap.
+- `--only A C` sets the selection and rendering order. Use track IDs rather than colors, which can repeat. Give `--width` an even pixel count. In fixed lanes, stage height in pixels is approximately `width * height / (pitch * actor_count)`. The defaults `--height 2.05` and `--pitch 1.72` use scene units. Increase height for clipped heads or feet and increase pitch when arms overlap. For large casts, render smaller selections if details become hard to see or the GPU cannot compile the full stage.
 - Use `--ss 1` for a preview. Raise it to 2 or 3 if edge quality warrants the extra rendering time. `--blink` adds an optional expression. Enable it only if requested.
 - Stacking preserves the source aspect ratio and adds the scaled source height or width to the stage dimensions. Reframe the camera first if excessive space makes the characters too small. For an exact delivery resolution, scale and pad the finished composite.
 

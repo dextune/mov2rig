@@ -48,7 +48,7 @@ def is_hash(value):
 def check_ids(ids):
     require(
         isinstance(ids, list)
-        and 1 <= len(ids) <= 4
+        and len(ids) > 0
         and all(
             isinstance(k, str) and re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,30}", k)
             for k in ids

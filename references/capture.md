@@ -37,7 +37,7 @@ python "$S/scripts/source.py" "$INPUT" take
 
 ## Generate a first track automatically
 
-For a continuous shot with one to four people, run the following commands after preparing the source. Check the detections and gaps before rendering. Use [the full run](automation.md) to retry suspect joints and compare against previous work.
+For a continuous shot, run the following commands after preparing the source. Automatic IDs follow the initial left-to-right order (A through Z, then AA, AB and so on). Check identities and gaps before rendering, especially when bystanders enter the shot. Use [the full run](automation.md) to retry suspect joints and compare against previous work.
 
 ```bash
 python "$S/scripts/detect.py" take --model "$POSE_MODEL"

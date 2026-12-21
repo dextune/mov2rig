@@ -79,6 +79,13 @@ def fixture(job, ids=("A",), rate="30000/1001", n=31):
 
 
 class Interchange(unittest.TestCase):
+    def test_large_cast_archive(self):
+        ids = list("ABCDEFG")
+        self.make(ids)
+        manifest, tracks = motion.read(self.arc, strict=True)
+        self.assertEqual(manifest["ids"], ids)
+        self.assertEqual(list(tracks), ids)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

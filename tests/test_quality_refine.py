@@ -15,6 +15,16 @@ import source
 
 
 class Identity(unittest.TestCase):
+    def test_large_cast(self):
+        for count in (5, 12, 27):
+            frame = np.array([candidate(100 + 150 * i, 300) for i in range(count)])
+            rows = {f: frame for f in range(6)}
+            tracks, report = detect.track(rows, 30)
+            self.assertEqual(report["count"], count)
+            self.assertEqual(len(tracks), count)
+            self.assertTrue(all(name.isalpha() for name in tracks))
+        self.assertEqual(list(tracks)[-1], "AA")
+
     def test_two_pairs_and_spectator(self):
         rows = {}
         for f in range(31):

@@ -32,7 +32,7 @@ def crops(path, m):
         "observed",
         "input-pose",
     } or len(keys) != len(anchors):
-        raise ValueError("Reserved or repeated track names. Use A, B, C, D.")
+        raise ValueError("Reserved or repeated track names. Choose unique actor IDs.")
     boxes = []
     for k, rows in anchors.items():
         arr = np.asarray(rows, dtype=float)

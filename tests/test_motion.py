@@ -74,10 +74,15 @@ class CastTests(unittest.TestCase):
         self.assertGreater(anchors["A"][-1][1], anchors["B"][-1][1])
         self.assertTrue(r["tracks"]["B"]["missed_intervals"])
 
-    def test_empty_or_overcrowded_fails(self):
-        for row in ([], [candidate(100 * i) for i in range(5)]):
+    def test_empty_or_unavailable_cast_fails(self):
+        row = [candidate(100 * i) for i in range(5)]
+        rows = {0: row, 3: row}
+        self.assertEqual(len(detect.track(rows, 30, count=5)[0]), 5)
+        with self.assertRaises(ValueError):
+            detect.track({0: [], 3: []}, 30)
+        for count in (-1, 0, 6):
             with self.assertRaises(ValueError):
-                detect.track({0: row, 3: row}, 30)
+                detect.track(rows, 30, count=count)
 
     def test_duplicate_suppression(self):
         self.assertEqual(

@@ -37,7 +37,7 @@ def options():
         "--detector", type=Path, help="Optional separate pose_detection.tflite"
     )
     p.add_argument("--anchors", type=Path)
-    p.add_argument("--count", type=int, choices=range(1, 5))
+    p.add_argument("--count", type=int, help="Expected number of performers")
     p.add_argument("--fps")
     p.add_argument(
         "--refine",
@@ -137,7 +137,10 @@ def options():
     p.add_argument(
         "--out", type=Path, help="Fresh export directory, default JOB/output"
     )
-    return p.parse_args()
+    args = p.parse_args()
+    if args.count is not None and args.count < 1:
+        p.error("--count must be positive")
+    return args
 
 
 def assign(values, names):
