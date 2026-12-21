@@ -1,10 +1,10 @@
+<h1 align="center">MOV2RIG</h1>
+
 <p align="center">
   <a href="examples/hiphop-dance/01_videos/mov2rig_white_leggings_3d_comparison_trap_bgm.mp4">
     <img src="examples/hiphop-dance/01_videos/preview.jpg" alt="Hip-hop motion capture: source footage, retargeted 3D character and skeleton views" width="100%">
   </a>
 </p>
-
-<h1 align="center">MOV2RIG</h1>
 
 <p align="center">
   <strong>Capture motion from video and bring 3D characters to life with an AI agent.</strong>
